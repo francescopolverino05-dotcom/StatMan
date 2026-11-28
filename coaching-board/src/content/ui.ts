@@ -64,6 +64,7 @@ export const ui = {
   ),
   language: c("Language", "Lingua", "Idioma", "Idioma", "Langue"),
   sections: c("Sections", "Sezioni", "Secciones", "Secções", "Rubriques"),
+  getInTouch: c("Get in touch", "Contatti", "Contacto", "Contacto", "Contact"),
   cv: c("One-page CV", "CV in una pagina", "CV en una página", "CV numa página", "CV en une page"),
   print: c(
     "Print / save as PDF",

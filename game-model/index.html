@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prima squadra</title>
+  <style>
+    :root {
+      --ink: #071522;
+      --raised: #10283c;
+      --line: rgba(255, 255, 255, 0.14);
+      --text: #f4f7fb;
+      --mute: #9aafc0;
+      --mark: #ffe14a;
+      --pitch: #0e4a38;
+      --pitch-2: #146048;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--ink);
+      color: var(--text);
+      font: 16px/1.45 system-ui, sans-serif;
+    }
+    button, a { font: inherit; color: inherit; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 18px 28px 0;
+      background: rgba(7, 21, 34, 0.94);
+      border-bottom: 1px solid var(--line);
+    }
+    .mark {
+      margin: 0 0 12px;
+      color: var(--mark);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    nav { display: flex; gap: 18px; overflow-x: auto; }
+    nav button {
+      background: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: 8px 0 12px;
+      color: var(--mute);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    nav button[aria-current="true"] { color: var(--text); border-color: var(--mark); }
+    main { max-width: 1180px; margin: 0 auto; padding: 36px 28px 72px; }
+    h1 { margin: 0; font-size: 42px; letter-spacing: -0.03em; font-weight: 560; }
+    h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mark); font-weight: 600; }
+    .lead { max-width: 640px; margin: 12px 0 0; color: var(--mute); }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
+    .panel { border-top: 1px solid var(--line); padding-top: 16px; }
+    .panel li, .plain li { margin: 8px 0; color: var(--mute); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chips span, .tag {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 10px;
+      color: var(--mute);
+      font-size: 13px;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: minmax(420px, 560px) 1fr;
+      gap: 40px;
+      align-items: start;
+      margin-top: 28px;
+    }
+    .pitch {
+      background: linear-gradient(var(--pitch-2), var(--pitch));
+      clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+      padding: 28px 18px 22px;
+      display: grid;
+      gap: 10px;
+    }
+    .row { display: flex; justify-content: center; gap: 6px; }
+    .pos, .pos-gap {
+      width: 76px;
+      height: 48px;
+    }
+    .pos-gap { display: inline-block; }
+    .pos {
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #12352c;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      cursor: default;
+    }
+    .pos.open { color: #d7efe4; cursor: pointer; }
+    .pos.open:hover { border-color: var(--mark); }
+    .pos.on {
+      background: var(--mark);
+      color: #1a1604;
+      border-color: #fff6c2;
+      font-weight: 650;
+    }
+    .phase {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .phase button {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--mute);
+      border-radius: 999px;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+    .phase button[aria-pressed="true"] {
+      background: var(--mark);
+      color: #1a1604;
+      border-color: var(--mark);
+    }
+    .role h3 { margin: 6px 0 0; font-size: 48px; font-weight: 560; letter-spacing: -0.03em; }
+    .plain { margin: 14px 0 0; padding-left: 1.15rem; }
+    .plain li { margin: 10px 0; color: var(--text); font-size: 17px; line-height: 1.35; }
+    .nums { color: var(--mark); letter-spacing: 0.14em; font-size: 13px; }
+    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+    .facts div { background: rgba(255,255,255,.06); border-radius: 12px; padding: 14px 16px; }
+    .facts strong { display: block; margin-bottom: 8px; color: var(--mark); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .facts span { display: block; margin-top: 4px; font-size: 16px; }
+    .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 22px; }
+    .day {
+      text-align: left;
+      border: 1px solid var(--line);
+      background: var(--raised);
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      min-height: 92px;
+    }
+    .day strong { display: block; font-size: 13px; }
+    .day em { display: block; margin-top: 8px; font-style: normal; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+    .day small { display: block; margin-top: 4px; color: var(--mute); font-size: 12px; }
+    .day[aria-pressed="true"] { outline: 2px solid var(--mark); }
+    .rec { --c: #3d9a4a; } .load { --c: #e0a12a; } .act { --c: #f2e15a; } .match { --c: #d64545; }
+    .day em { color: var(--c); }
+    .sheet { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .sheet article { background: var(--raised); border-radius: 12px; padding: 16px 18px; }
+    .sheet dt { color: var(--mute); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 12px; }
+    .sheet dt:first-child { margin-top: 0; }
+    .sheet dd { margin: 4px 0 0; }
+    .minutes { margin-top: 24px; }
+    .minute { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .minute b { color: var(--mark); font-size: 22px; font-weight: 560; }
+    .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
+    .phases article { border-top: 2px solid var(--mark); padding-top: 12px; }
+    .note { margin-top: 22px; color: var(--mute); font-size: 14px; }
+    .display {
+      margin: 34px 0 14px;
+      color: var(--text);
+      font-size: clamp(32px, 4vw, 48px);
+      font-weight: 560;
+      letter-spacing: -0.03em;
+      text-transform: none;
+    }
+    .films { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .film { margin: 0; }
+    .film-hero { grid-column: 1 / -1; }
+    .film video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #000;
+      border-radius: 16px;
+    }
+    .film figcaption { margin-top: 10px; font-size: 22px; letter-spacing: -0.02em; }
+    .film figcaption span { display: block; margin-top: 4px; color: var(--mute); font-size: 15px; }
+    .goals { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 10px; }
+    .goals ol { margin: 0; padding: 0; list-style: none; }
+    .goals li {
+      font-size: clamp(32px, 4vw, 52px);
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+      font-weight: 560;
+    }
+    .techs { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 8px 0 0; }
+    .techs span { font-size: 26px; letter-spacing: -0.03em; }
+    .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+    .card { background: var(--raised); border-radius: 16px; overflow: hidden; }
+    .card p { margin: 0; padding: 14px 16px 16px; font-size: 26px; line-height: 1.1; letter-spacing: -0.03em; }
+    .programme { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; margin-top: 22px; align-items: start; }
+    .programme article, .draw-card { background: var(--raised); border-radius: 16px; padding: 18px; }
+    .draws { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .draw-card { padding: 12px; }
+    .draw-card svg { display: block; width: 100%; height: auto; background: #0e4a38; border-radius: 12px; }
+    .draw-card figcaption { margin-top: 8px; font-size: 15px; }
+    .draw-card figcaption span { display: block; margin-top: 2px; color: var(--mute); font-size: 13px; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 14px 0 0; }
+    .meta dt { color: var(--mark); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
+    .meta dd { margin: 3px 0 0; font-size: 15px; }
+    .card svg { display: block; width: 100%; height: auto; background: #0e4a38; }
+    .covers { margin: 8px 0 0; color: var(--text); font-size: 16px; }
+    @media (max-width: 860px) {
+      .split, .board, .sheet, .phases, .days, .films, .goals, .gallery, .facts, .programme, .draws { grid-template-columns: 1fr; }
+      .days { grid-template-columns: repeat(2, 1fr); }
+      .film-hero { grid-column: auto; }
+      header { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="mark">Prima squadra</p>
+    <nav id="nav"></nav>
+  </header>
+  <main id="app"></main>
+  <script>
+    const sections = [
+      ["identity", "Identità"],
+      ["principles", "Principi"],
+      ["players", "Giocatori"],
+      ["week", "Settimana"],
+      ["session", "Seduta"],
+      ["youth", "Giovani"],
+    ];
+
+    const roles = {
+      gk: {
+        name: "Portiere", numbers: "1",
+        attack: ["Comprende il gioco e crea corsie di passaggio.", "Primo attaccante: parte attiva della costruzione.", "Riconosce dove sta l’uomo libero.", "Controllo, passaggio corto e lungo, guida.", "Rinvio con le mani per partire in contropiede."],
+        defend: ["Legge la struttura e organizza la prevenzione.", "Posizione in base a dov’è la palla.", "Osserva il gioco per evitare la situazione.", "Comanda la linea.", "Persa la palla, esce a tagliare il passaggio alle spalle.", "1v1.", "Sul cross, esce per evitare il tiro.", "Posizione del corpo in base al pallone."],
+        body: ["Taglia", "Forza muscolare", "Forza esplosiva", "Capacità di salto"],
+        mind: ["Capo", "Personalità forte", "Buon comunicatore", "Coraggioso"],
+      },
+      cb: {
+        name: "Centrali", numbers: "4 · 6",
+        attack: ["Capire come uscire da dietro, leggendo la pressione e dove sta l’uomo libero.", "Con la guida attira i rivali e crea uomini liberi.", "Previene la perdita, per non regalare il contropiede.", "Controllo, passaggio, passaggio lungo, guida."],
+        defend: ["Spazi e rapporti con la linea, per comandarla.", "1v1 difensivo.", "Anticipa il gioco.", "Ingresso, gioco aereo, anticipazione."],
+        body: ["Taglia", "Forza muscolare", "Forza esplosiva", "Capacità di salto"],
+        mind: ["Capo", "Personalità forte", "Aggressività", "Coraggioso"],
+      },
+      fb: {
+        name: "Terzini", numbers: "2 · 3",
+        covers: "Terzini e wing-back.",
+        attack: ["Crea lo spazio per uscire da dietro.", "Si aggiunge quando la squadra ha tempo e spazio.", "Gioca con le ali e l’attaccante.", "Corpo orientato prima di ricevere, per avere più opzioni.", "Controllo, passaggio, cross, guida, colpo di testa."],
+        defend: ["Si coordina con la linea.", "1v1 difensivo.", "Responsabilità difensiva.", "Intercettazione, anticipazione, contrasto."],
+        body: ["Capacità aerobica", "Forza esplosiva", "Velocità", "Capacità di salto"],
+        mind: ["Aggressività", "Resistenza", "Determinazione", "Personalità"],
+      },
+      play: {
+        name: "Playmaker", numbers: "6",
+        covers: "Tutti i DM, e il mediano centrale.",
+        attack: ["Organizzatore. Conosce il gioco.", "Si muove tra le linee e riceve dietro la pressione, con il corpo aperto.", "Porta la palla dove i rivali sono meno.", "Tiene l’equilibrio, per non scoprirsi quando si perde palla.", "Controllo, passaggio, passaggio lungo, spinta."],
+        defend: ["Organizza la squadra in ogni momento.", "Equilibrio tra chi avvia la pressione e chi copre lo spazio.", "Anticipo, intercetto, gioco aereo."],
+        body: ["Accelerazione", "Mobilità", "Forza"],
+        mind: ["Leadership", "Fiducia", "Intelligenza"],
+      },
+      mez: {
+        name: "Mezzali", numbers: "8 · 10",
+        covers: "Le AM, e i mediani interni sotto di loro.",
+        attack: ["Riconosce dove la squadra ha superiorità numerica.", "Movimenti senza palla tra le linee.", "Attacca lo spazio dietro la linea difensiva.", "Controllo, passaggio, passaggio lungo, inserimento, palleggio e tiro dalla distanza.", "Gioco corto, e aggressione in avanti."],
+        defend: ["Distanza e copertura sui vicini.", "Sa indirizzare.", "Ripiega, temporegga, marca.", "Anticipo, contrasto, intercetto, lettura della linea di passaggio."],
+        body: ["Accelerazione", "Mobilità", "Capacità aerobica", "Resistenza"],
+        mind: ["Creatività", "Osare", "Fiducia", "Personalità"],
+      },
+      ext: {
+        name: "Esterni", numbers: "7 · 11",
+        covers: "Le W, e i mediani larghi. Non il centro.",
+        attack: ["Ampiezza e profondità quando la squadra ha la palla.", "Sa condurre verso l’interno.", "Sceglie se venire dentro o attaccare la linea.", "Si muove e crea spazio per gli altri.", "Guida, dribbling, tiro, rifinitura, ultimo passaggio, conclusione."],
+        defend: ["Indirizza senza farsi saltare.", "Smarcamento preventivo, per il contropiede.", "Si riposiziona una volta superato."],
+        body: ["Velocità", "Tecnica", "Dribbling", "Accelerazione", "Forza esplosiva", "Mobilità"],
+        mind: ["Creatività", "Concentrazione", "Osare", "Personalità"],
+      },
+      st: {
+        name: "Attaccante", numbers: "9",
+        attack: ["Attacca lo spazio dietro la linea difensiva.", "Si piazza così che i centrali non sanno dove sta.", "Gioca con la squadra e tiene la palla per gli inserimenti.", "Palleggio con i compagni.", "Guida, dribbling, tiro, rifinitura. Fare gol."],
+        defend: ["Primo difensore: inizia la pressione o il blocco.", "Pressa in modo da togliere il passaggio facile.", "Si riposiziona una volta saltato."],
+        body: ["Velocità", "Accelerazione", "Forza esplosiva", "Mobilità"],
+        mind: ["Personalità", "Osare", "Fiducia", "Autostima"],
+      },
+    };
+
+    const rows = [
+      [null, ["ST", "st"], null],
+      [["W", "ext"], ["AM", "mez"], ["AM", "mez"], ["AM", "mez"], ["W", "ext"]],
+      [["M", "ext"], ["M", "mez"], ["M", "play"], ["M", "mez"], ["M", "ext"]],
+      [["WB", "fb"], ["DM", "play"], ["DM", "play"], ["DM", "play"], ["WB", "fb"]],
+      [["D", "fb"], ["D", "cb"], ["D", "cb"], ["D", "cb"], ["D", "fb"]],
+      [null, null, ["GK", "gk"], null, null],
+    ];
+
+    const days = [
+      { name: "Lun", type: "Recupero", kind: "rec", dynamic: "Recupero passivo", detail: "Giorno libero.", plan: ["OFF."] },
+      { name: "Mar", type: "Recupero", kind: "rec", dynamic: "Recupero attivo", load: "Distanza totale / al minuto", warm: "Propriocezione, equilibrio, prevenzione", time: "60'", space: "Medio", effort: "Corto, 2–5'", pause: "Lunga", numbers: "+++", content: "Lavoro di una linea", complexity: "Bassa", spaceKind: "medio", shape: "linea", plan: ["Video dell’ultima partita.", "Attivazione 3/4'.", "Riscaldamento: rondo e possessi.", "Due gruppi: chi ha giocato più di 60' fa un blocco aerobico; chi ha giocato meno ne fa due.", "Partitelle 4v4 e 5v5 per il gruppo B.", "Partitina finale."] },
+      { name: "Mer", type: "Carico fisico", kind: "load", dynamic: "Forza", load: "Accelerazioni e decelerazioni", warm: "Forza compensativa, prevenzione", time: "70'–90'", space: "Piccolo", effort: "Medio, 2–8'", pause: "Media", numbers: "+", content: "Lavoro di diverse linee", complexity: "Media", spaceKind: "piccolo", shape: "linee", plan: ["Attivazione 3/4'.", "Due gruppi: uno in palestra, uno in campo.", "Rondo 11v0 con palloni e manichini.", "Transizioni.", "I gruppi si invertono, poi si riuniscono.", "Combinazioni per la conclusione a rete."] },
+      { name: "Gio", type: "Carico fisico", kind: "load", dynamic: "Resistenza", load: "Distanza totale, al minuto, HML", warm: "Resistenza", time: "90'–120'", space: "Grande", effort: "Lungo, 8–15'", pause: "Corta", numbers: "=", content: "Tutta la formazione", complexity: "Alta", spaceKind: "grande", shape: "squadra", plan: ["Video analisi degli avversari.", "Attivazione 3/4'.", "Riscaldamento: rondo e possessi.", "Due gruppi contemporanei, con palla e senza, su due metà campo.", "Partitina amichevole."] },
+      { name: "Ven", type: "Attivazione", kind: "act", dynamic: "Velocità", load: "Velocità massima, sprint", warm: "Velocità", time: "50'–70'", space: "Più lungo che largo", effort: "Molto corto, 40\"", pause: "Lunga", numbers: "++", content: "Lavoro di diverse linee", complexity: "Bassa", spaceKind: "lungo", shape: "canale", plan: ["Lavoro con il preparatore.", "Rondo con sfida.", "11v11 didattico sull’avversario.", "Tiri e combinazioni per le conclusioni.", "Difesa: scivolamenti, 1 esce 3 stringono, scalate esterne.", "Punizioni, tiri liberi."] },
+      { name: "Sab", type: "Attivazione", kind: "act", dynamic: "Reazione", load: "Velocità massima", warm: "Velocità di reazione", time: "40'–60'", space: "Medio", effort: "Corto, 2–5'", pause: "Lunga", numbers: "++", content: "Tutta la formazione", complexity: "Media", spaceKind: "medio", shape: "squadra", plan: ["Video analisi, palle inattive.", "Rondo completo, anche lo staff.", "Rifinitura sulle palle inattive, con sfida.", "Ripetizione corta di tutti gli aspetti tattici della settimana."] },
+      { name: "Dom", type: "Competizione", kind: "match", dynamic: "Partita", plan: ["Game and win."] },
+    ];
+
+    let section = "identity";
+    let roleId = "cb";
+    let phase = "attack";
+    let dayIndex = 1;
+
+    const app = document.getElementById("app");
+    const nav = document.getElementById("nav");
+    nav.innerHTML = sections.map(([id, label]) => `<button type="button" data-id="${id}">${label}</button>`).join("");
+    nav.addEventListener("click", (event) => {
+      const id = event.target.dataset.id;
+      if (!id) return;
+      section = id;
+      draw();
+    });
+
+    function draw() {
+      [...nav.children].forEach((button) => button.setAttribute("aria-current", button.dataset.id === section));
+      app.innerHTML = views[section]();
+      bind();
+    }
+
+    function list(items) {
+      return `<ul class="plain">${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+    }
+
+    function film(src, poster, title, line, hero) {
+      return `<figure class="film${hero ? " film-hero" : ""}">
+        <video src="${src}" poster="${poster}" autoplay muted loop playsinline controls></video>
+        <figcaption>${title}<span>${line}</span></figcaption>
+      </figure>`;
+    }
+
+    function dot(x, y, fill, ball) {
+      const mark = ball ? `<circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="#1a1604" stroke-width="1.4"/>` : "";
+      return `<circle cx="${x}" cy="${y}" r="11" fill="${fill}"/>${mark}`;
+    }
+
+    function board(scene) {
+      const z = (n) => n * 2;
+      const ours = (scene.us || []).map(([x, y, ball]) => dot(z(x), z(y), "#ffe14a", ball)).join("");
+      const theirs = (scene.them || []).map(([x, y]) => dot(z(x), z(y), "#f4f7fb")).join("");
+      const arrows = (scene.arrows || []).map(([x1, y1, x2, y2]) =>
+        `<line x1="${z(x1)}" y1="${z(y1)}" x2="${z(x2)}" y2="${z(y2)}" stroke="#ffe14a" stroke-width="4" stroke-linecap="round"/>`
+      ).join("");
+      const curves = (scene.curves || []).map(([x1, y1, cx, cy, x2, y2]) =>
+        `<path d="M${z(x1)} ${z(y1)} Q ${z(cx)} ${z(cy)} ${z(x2)} ${z(y2)}" fill="none" stroke="#ffe14a" stroke-width="5" stroke-linecap="round"/>`
+      ).join("");
+      const bands = (scene.bands || []).map((y) =>
+        `<line x1="20" y1="${z(y)}" x2="300" y2="${z(y)}" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-dasharray="7 6"/>`
+      ).join("");
+      const foot = scene.foot
+        ? `<g transform="translate(${z(scene.foot[0])} ${z(scene.foot[1])})">
+            <path d="M0 6 h22 q14 0 16 10 q2 8 -10 9 H2 q-8 0 -8 -8 z" fill="#ffe14a"/>
+            <path d="M24 8 q10 -1 12 6" fill="none" stroke="#1a1604" stroke-width="2.4"/>
+            <circle cx="46" cy="0" r="9" fill="#fff" stroke="#1a1604" stroke-width="2"/>
+          </g>`
+        : "";
+      const tag = scene.tag
+        ? `<text x="16" y="30" fill="#ffe14a" font-size="15" font-family="system-ui,sans-serif">${scene.tag}</text>`
+        : "";
+      return `<svg viewBox="0 0 320 192" aria-hidden="true">
+        <rect x="8" y="8" width="304" height="176" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.5"/>
+        <line x1="160" y1="8" x2="160" y2="184" stroke="rgba(255,255,255,.28)"/>
+        <circle cx="160" cy="96" r="22" fill="none" stroke="rgba(255,255,255,.28)"/>
+        ${bands}${curves}${arrows}${ours}${theirs}${foot}${tag}
+      </svg>`;
+    }
+
+    function cards(items) {
+      return `<div class="gallery">${items.map((item) => `<article class="card">${board(item)}<p>${item.name}</p></article>`).join("")}</div>`;
+    }
+
+    const withBall = [
+      { name: "Gioca dove vedi", tag: "passa all’uomo che vedi libero", us: [[26, 64, 1], [124, 30]], them: [[70, 48]], arrows: [[38, 58, 112, 34]] },
+      { name: "Conduci per attrarre", tag: "i due lo seguono, l’altro resta libero", us: [[36, 52, 1], [124, 26]], them: [[58, 40], [62, 64]], arrows: [[48, 50, 72, 48]] },
+      { name: "Spostarsi tra le linee", tag: "riceve nello spazio fra le due linee", us: [[100, 48, 1]], them: [[72, 26], [72, 72]], bands: [34, 64] },
+      { name: "Smarcamento di invasione", tag: "taglia alle spalle della linea", us: [[40, 62], [128, 22, 1]], them: [[100, 40]], arrows: [[48, 56, 118, 26]] },
+      { name: "Smarcamento di costruzione", tag: "viene incontro per far uscire la palla", us: [[24, 74, 1], [58, 50]], them: [[100, 36]], arrows: [[34, 68, 52, 54]] },
+      { name: "Muoviti per creare spazio", tag: "si allontana e apre il corridoio", us: [[64, 56, 1], [130, 20]], them: [[96, 36]], arrows: [[74, 50, 120, 24]] },
+      { name: "Uso del piede esterno", tag: "colpisce di esterno: la palla curva", us: [[130, 34]], them: [[86, 58]], foot: [22, 64], curves: [[46, 60, 78, 16, 122, 36]] },
+      { name: "Gioco e mi muovo", tag: "passa, poi continua la corsa", us: [[28, 66, 1], [72, 40]], them: [[110, 28]], arrows: [[40, 60, 64, 44], [80, 44, 120, 70]] },
+      { name: "Marcatura persa", tag: "il suo uomo è rimasto, lui è solo", us: [[112, 36, 1]], them: [[48, 70]], arrows: [[56, 64, 100, 42]] },
+      { name: "Muro", tag: "uno-due, e va", us: [[30, 62, 1], [70, 36]], them: [[96, 50]], arrows: [[40, 56, 62, 40], [74, 42, 120, 64]] },
+      { name: "Sovrapposizione", tag: "il terzino supera sull’esterno", us: [[90, 28], [48, 70, 1]], them: [[110, 40]], arrows: [[56, 64, 130, 22]] },
+      { name: "Rombo", tag: "quattro, a rombo", us: [[80, 24], [48, 52], [112, 52], [80, 78, 1]], them: [[80, 52]] },
+    ];
+
+    const withoutBall = [
+      { name: "Copertura", tag: "il secondo copre il primo", us: [[64, 40], [100, 64]], them: [[36, 32]], arrows: [[72, 46, 92, 58]] },
+      { name: "Anticipa la giocata", tag: "entra sulla linea prima del passaggio", us: [[96, 40]], them: [[40, 64], [124, 28]], arrows: [[48, 58, 112, 34]] },
+      { name: "Pressione", tag: "va sul portatore", us: [[86, 48]], them: [[40, 48]], arrows: [[74, 48, 52, 48]] },
+      { name: "Temporeggiare", tag: "tiene la distanza, non si butta", us: [[100, 50]], them: [[52, 50]], arrows: [[88, 50, 68, 50]] },
+      { name: "Non far girare", tag: "gli chiude l’interno, lo manda fuori", us: [[108, 30], [108, 68]], them: [[70, 48]], arrows: [[96, 40, 78, 48]] },
+      { name: "Marcatura in area", tag: "tre uomini, dentro l’area", us: [[124, 28], [124, 48], [124, 70]], them: [[96, 48]] },
+      { name: "Evitare il centro", tag: "chiude il tiro centrale", us: [[100, 36], [100, 60]], them: [[60, 48]], arrows: [[88, 48, 70, 48]] },
+      { name: "Scelta del tempo", tag: "aspetta, poi entra", us: [[108, 48]], them: [[60, 48]], arrows: [[96, 48, 74, 48]] },
+    ];
+
+    const collective = [
+      { name: "Ricompatta dietro", tag: "la linea torna insieme, veloce", us: [[118, 24], [118, 48], [118, 72]], them: [[52, 48]], arrows: [[70, 36, 106, 28], [70, 60, 106, 68]] },
+      { name: "Coordina la pressione", tag: "uno va, gli altri chiudono", us: [[70, 28], [82, 50], [70, 72]], them: [[40, 48]], arrows: [[64, 34, 48, 46], [72, 50, 50, 48]] },
+      { name: "Blocco superato", tag: "la pressione è saltata: ci si riorganizza", us: [[126, 26], [126, 48], [126, 72]], them: [[78, 40]], arrows: [[90, 48, 114, 48]] },
+      { name: "Muovetevi insieme", tag: "la linea sale e scende unita", us: [[96, 26], [104, 48], [96, 72]], them: [[44, 48]], arrows: [[60, 26, 88, 26], [60, 72, 88, 72]] },
+      { name: "Difendere la profondità", tag: "l’ultimo uomo copre alle spalle", us: [[128, 48], [100, 28], [100, 70]], them: [[70, 40]], arrows: [[112, 48, 84, 42]] },
+      { name: "Seconda palla", tag: "il duello è di chi arriva dopo", us: [[70, 50], [100, 36]], them: [[78, 62]], arrows: [[86, 40, 74, 54]] },
+    ];
+
+    function spacePitch(kind) {
+      const zone = {
+        medio: `<rect x="14" y="78" width="92" height="58" fill="rgba(255,225,74,.28)" stroke="#ffe14a" stroke-width="1.5"/>`,
+        piccolo: `<rect x="34" y="92" width="52" height="32" fill="rgba(255,225,74,.28)" stroke="#ffe14a" stroke-width="1.5"/>`,
+        grande: `<rect x="14" y="28" width="92" height="108" fill="rgba(255,225,74,.28)" stroke="#ffe14a" stroke-width="1.5"/>`,
+        lungo: `<rect x="46" y="10" width="28" height="130" fill="rgba(255,225,74,.28)" stroke="#ffe14a" stroke-width="1.5"/>`,
+      }[kind] || "";
+      return `<svg viewBox="0 0 120 150" aria-hidden="true">
+        <rect x="8" y="8" width="104" height="134" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.6"/>
+        <line x1="8" y1="75" x2="112" y2="75" stroke="rgba(255,255,255,.4)"/>
+        <circle cx="60" cy="75" r="14" fill="none" stroke="rgba(255,255,255,.4)"/>
+        <rect x="38" y="8" width="44" height="20" fill="none" stroke="rgba(255,255,255,.5)"/>
+        <rect x="38" y="122" width="44" height="20" fill="none" stroke="rgba(255,255,255,.5)"/>
+        ${zone}
+      </svg>`;
+    }
+
+    function systemPitch(kind) {
+      const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#ffe14a"/>`;
+      const link = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffe14a" stroke-width="2" stroke-linecap="round"/>`;
+      const ball = (x, y) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="#1a1604" stroke-width="1"/>`;
+      const goal = `<rect x="44" y="128" width="32" height="12" fill="none" stroke="rgba(255,255,255,.7)"/>`;
+      const setups = {
+        linea: {
+          marks: [link(30, 108, 60, 72), link(90, 108, 60, 72), link(30, 108, 90, 108)],
+          players: [[60, 72], [30, 108], [60, 118], [90, 108]],
+          ball: [60, 72],
+        },
+        linee: {
+          marks: [`<circle cx="60" cy="96" r="20" fill="none" stroke="#ffe14a" stroke-width="1.6"/>`, link(36, 48, 60, 78), link(84, 48, 60, 78), link(44, 96, 76, 96)],
+          players: [[36, 48], [84, 48], [44, 88], [76, 88], [60, 108], [60, 128]],
+          ball: [60, 96],
+        },
+        squadra: {
+          marks: [link(24, 40, 60, 22), link(96, 40, 60, 22), link(30, 78, 60, 56), link(90, 78, 60, 56), link(60, 100, 60, 78)],
+          players: [[60, 22], [24, 40], [96, 40], [42, 56], [78, 56], [30, 82], [60, 78], [90, 82], [44, 108], [76, 108], [60, 128]],
+          ball: [60, 56],
+        },
+        canale: {
+          marks: [`<rect x="40" y="16" width="40" height="118" fill="none" stroke="rgba(255,225,74,.7)"/>`, link(60, 36, 60, 64), link(60, 64, 46, 96), link(60, 64, 74, 96), link(46, 96, 60, 122), link(74, 96, 60, 122)],
+          players: [[60, 36], [60, 64], [46, 96], [74, 96], [60, 122]],
+          ball: [60, 64],
+        },
+      };
+      const setup = setups[kind];
+      return `<svg viewBox="0 0 120 150" aria-hidden="true">
+        <rect x="8" y="8" width="104" height="134" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.4"/>
+        ${goal}
+        ${setup.marks.join("")}
+        ${setup.players.map(([x, y]) => dot(x, y)).join("")}
+        ${ball(...setup.ball)}
+      </svg>`;
+    }
+
+    const views = {
+      identity() {
+        return `
+          <h1>Identità di gioco</h1>
+          <p class="lead">Prima squadra. Le clip sono le sue, dal progetto.</p>
+          <h2 class="display">Con la palla</h2>
+          <div class="films">
+            ${film("clips/costruzione.mp4", "clips/costruzione.jpg", "Costruzione dal basso su rimessa dal fondo", "I difensori escono in base alla pressione avversaria.", true)}
+            ${film("clips/spazio.mp4", "clips/spazio.jpg", "Occupazione dello spazio", "Lo sviluppo passa dal portiere.")}
+            ${film("clips/inserimenti.mp4", "clips/inserimenti.jpg", "Inserimenti senza palla", "Chi non ha il pallone attacca lo spazio.")}
+          </div>
+          <h2 class="display">Senza palla</h2>
+          <div class="films">
+            ${film("clips/riaggressione.mp4", "clips/riaggressione.jpg", "Riaggressione e preventiva", "Persa la palla, si va a riprenderla.")}
+            ${film("clips/riorganizza.mp4", "clips/riorganizza.jpg", "Quando la riaggressione viene superata", "La squadra cambia atteggiamento e si riorganizza.")}
+          </div>`;
+      },
+      principles() {
+        const attackTech = ["Passaggio lungo", "Controllo", "Conduzione", "Cross", "Dribbling", "Passaggio", "Tiri", "Finalizzazione", "Colpire di testa", "Superfici di colpire", "Gamba non dominante", "Postura corretta"];
+        const defendTech = ["Intercettazione", "Anticipazione", "Contrasto", "Dribbling", "Colpire di testa", "Carica", "Basso centro di gravità", "Posizione corretta del corpo"];
+        const inGame = ["Palla dentro, palla fuori", "Posizione e spazio", "Palla aperta, palla chiusa", "Ampiezza", "Gioco a destra per andare a sinistra", "Rifinitura", "Attacco la linea", "Situazione di cross", "Attacco d’area", "Considerando l’avversario", "1v1", "Tipi di cross", "Timing", "Vinci il secondo pallone", "Profondità", "Superiorità numerica", "Superiorità posizionale", "Velocità di gioco", "Trova l’uomo libero", "Terzo uomo"];
+        const outGame = ["Equilibrio", "Relazione palla-marcatura", "Fallo tattico", "Rincorrere", "Evitare giocate tra le linee", "Difendere un cross", "Difesa dell’area", "Difendere un attacco", "Difendere di reparto", "Difendere una conduzione", "Non guardare solo la palla", "Marcare l’uomo, contatto", "Difendere l’1v1", "Difesa di un attacco diretto", "Contropiede"];
+        const words = (items) => `<div class="techs">${items.map((item) => `<span>${item}</span>`).join("")}</div>`;
+        return `
+          <h1>Principi</h1>
+          <div class="goals">
+            <article>
+              <h2 class="display">Con la palla</h2>
+              <ol><li>Fare gol</li><li>Mantenere la palla</li><li>Invadere</li></ol>
+            </article>
+            <article>
+              <h2 class="display">Senza palla</h2>
+              <ol><li>Difendere la porta</li><li>Evitare la ripartenza</li><li>Conquistare la palla</li></ol>
+            </article>
+          </div>
+          <h2 class="display">Tecnica, con la palla</h2>
+          ${words(attackTech)}
+          <h2 class="display">Individuali, con la palla</h2>
+          ${cards(withBall)}
+          <h2 class="display">Nel possesso</h2>
+          ${words(inGame)}
+          <h2 class="display">Tecnica, senza palla</h2>
+          ${words(defendTech)}
+          <h2 class="display">Individuali, senza palla</h2>
+          ${cards(withoutBall)}
+          <h2 class="display">Collettivi, senza palla</h2>
+          ${cards(collective)}
+          ${words(outGame)}`;
+      },
+      players() {
+        const role = roles[roleId];
+        const lines = phase === "attack" ? role.attack : role.defend;
+        const pitch = rows.map((row) => `<div class="row">${row.map((cell) => {
+          if (!cell) return `<span class="pos-gap"></span>`;
+          const [label, id] = cell;
+          const on = id && id === roleId;
+          return `<button type="button" class="pos${id ? " open" : ""}${on ? " on" : ""}" data-role="${id || ""}" ${id ? "" : "disabled"}>${label}</button>`;
+        }).join("")}</div>`).join("");
+        return `
+          <h1>Profilo del giocatore</h1>
+          <div class="board">
+            <div class="pitch">${pitch}</div>
+            <div class="role">
+              <div class="phase">
+                <button type="button" data-phase="attack" aria-pressed="${phase === "attack"}">Con la palla</button>
+                <button type="button" data-phase="defend" aria-pressed="${phase === "defend"}">Senza palla</button>
+              </div>
+              <p class="nums">${role.numbers}</p>
+              <h3>${role.name}</h3>
+              ${role.covers ? `<p class="covers">${role.covers}</p>` : ""}
+              ${list(lines)}
+              <div class="facts">
+                <div><strong>Fisico</strong>${role.body.map((item) => `<span>${item}</span>`).join("")}</div>
+                <div><strong>Mentale</strong>${role.mind.map((item) => `<span>${item}</span>`).join("")}</div>
+              </div>
+            </div>
+          </div>
+          `;
+      },
+      week() {
+        const day = days[dayIndex];
+        const fields = [
+          ["Tipo di dinamica", day.dynamic],
+          ["Obiettivo di carico", day.load],
+          ["Riscaldamento", day.warm],
+          ["Tempo", day.time],
+          ["Spazio", day.space],
+          ["Durata dello sforzo", day.effort],
+          ["Pause", day.pause],
+          ["Superiorità numerica", day.numbers],
+          ["Tipo di contenuto", day.content],
+          ["Complessità", day.complexity],
+        ].filter(([, value]) => value);
+        const drawings = day.spaceKind ? `
+          <div class="draws">
+            <figure class="draw-card">
+              ${spacePitch(day.spaceKind)}
+              <figcaption>Dimensione<span>${day.space}</span></figcaption>
+            </figure>
+            <figure class="draw-card">
+              ${systemPitch(day.shape)}
+              <figcaption>Tipo di contenuto<span>${day.content}</span></figcaption>
+            </figure>
+          </div>
+          <dl class="meta">${fields.filter(([label]) => label !== "Spazio" && label !== "Tipo di contenuto").map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>` : "";
+        return `
+          <h1>Programmazione dell’allenamento</h1>
+          <p class="lead">La seduta del giorno, e accanto come è fatto l’esercizio: lo spazio, e il sistema.</p>
+          <div class="days">${days.map((item, index) => `
+            <button type="button" class="day ${item.kind}" data-day="${index}" aria-pressed="${index === dayIndex}">
+              <strong>${item.name}</strong>
+              <em>${item.type}</em>
+              <small>${item.dynamic}</small>
+            </button>`).join("")}</div>
+          <div class="programme">
+            <article>
+              <h2>${day.name} · ${day.dynamic || day.type}</h2>
+              ${list(day.plan)}
+            </article>
+            <div>
+              ${drawings || `<article><h2>${day.type}</h2><p class="covers">${day.detail || day.plan[0]}</p></article>`}
+            </div>
+          </div>`;
+      },
+      session() {
+        const steps = [
+          ["1", "Cosa fare", "Le regole dell’esercizio."],
+          ["2", "Gioco", "Si gioca, prima di spiegarlo a morte."],
+          ["3", "Come si fa", "Il contenuto, poi la dimostrazione."],
+          ["4–5", "Inizia", "Feedback sul flusso. Ci si ferma solo se serve."],
+        ];
+        return `
+          <h1>Struttura d’allenamento</h1>
+          <div class="goals">
+            <article>
+              <h2 class="display">Pratica osservativa</h2>
+              <p class="covers">Video individuale per la posizione. Si osserva il contenuto. Un video breve, poi il contenuto dell’allenamento.</p>
+            </article>
+            <article>
+              <h2 class="display">Pratica sul campo</h2>
+              <p class="covers">Feedback estrinseco: le spiegazioni. Poi si gioca.</p>
+            </article>
+          </div>
+          <h2 class="display">I cinque minuti</h2>
+          <div class="minutes">${steps.map(([n, title, body]) => `<div class="minute"><b>${n}</b><div><strong>${title}</strong><p class="note" style="margin:4px 0 0">${body}</p></div></div>`).join("")}</div>
+          <div class="goals">
+            <article>
+              <h2 class="display">Cosa fare?</h2>
+              <p class="covers">Quello che dice l’allenatore. Le regole, il contenuto, la dimostrazione.</p>
+            </article>
+            <article>
+              <h2 class="display">Come farlo?</h2>
+              <p class="covers">Feedback intrinseco: che cosa prova il giocatore mentre esegue.</p>
+            </article>
+          </div>`;
+      },
+      youth() {
+        return `
+          <h1>Settore giovanile</h1>
+          <p class="lead">Tre fasi. L’età del portiere nei rondo, nel foglio, è ancora da fissare.</p>
+          <div class="phases">
+            <article>
+              <h2>Fase 1 · Creatività</h2>
+              <p class="covers">U6, U7, U8, U9, U10. Calcio a 5. 1-3-1 e 1-2-2.</p>
+              <p class="covers">Io, palla, spazi. Pedagogia attiva.</p>
+            </article>
+            <article>
+              <h2>Fase 2 · Principi individuali</h2>
+              <p class="covers">U11, U12, U13, U14. Calcio a 8. 1-3-1-3 e 1-2-3-2.</p>
+              <p class="covers">Entra il compagno vicino, poi il compagno lontano.</p>
+            </article>
+            <article>
+              <h2>Fase 3 · Collettivo, poi competizione</h2>
+              <p class="covers">U15, U16, U17, U18, U19, U23. Calcio a 11.</p>
+              <p class="covers">1-4-3-3, 1-4-4-2, 1-3-4-3, 1-3-5-2. Entra il rivale. Pedagogia direttiva.</p>
+            </article>
+          </div>
+          <h2 class="display">Crescita tecnico-tattica</h2>
+          ${list([
+            "Il portiere nei possessi e nei rondo. Da play nella prima partitella della settimana. L’età, sul foglio, è ancora segnata con un punto di domanda.",
+            "Partite ed esercitazioni con ruoli che il gioco può davvero occupare, per la sua dinamicità.",
+            "L’assetto tattico continua a cambiare almeno fino ai 16 o 17 anni.",
+            "Video individuale fino ai 15 o 16, per arrivare al gesto più in fretta. Poi il giocatore e l’allenatore in campo, sulla giocata di quella occasione.",
+            "Situazioni in difficoltà fin da piccoli: 3v1, 5v2.",
+            "Partita senza casacca. Testa alta, trovare il compagno, capire da dove arriva il pericolo, comunicare.",
+          ])}
+        `;
+      },
+    };
+
+    function bind() {
+      app.querySelectorAll("[data-role]").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (!button.dataset.role) return;
+          roleId = button.dataset.role;
+          draw();
+        });
+      });
+      app.querySelectorAll("[data-phase]").forEach((button) => {
+        button.addEventListener("click", () => {
+          phase = button.dataset.phase;
+          draw();
+        });
+      });
+      app.querySelectorAll("[data-day]").forEach((button) => {
+        button.addEventListener("click", () => {
+          dayIndex = Number(button.dataset.day);
+          draw();
+        });
+      });
+    }
+
+    draw();
+  </script>
+</body>
+</html>

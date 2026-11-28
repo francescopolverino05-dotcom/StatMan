@@ -90,7 +90,10 @@ export default async function CvPage({ params }: LocaleParams) {
                 ) : null}
               </p>
               <div>
-                <h3 className="text-lg leading-snug">{entry.club}</h3>
+                <h3 className="flex items-center gap-2 text-lg leading-snug">
+                  <img src={entry.logo} alt="" className="size-6 object-contain" />
+                  {entry.club}
+                </h3>
                 <p className="text-sm">
                   {tx(entry.role, locale)}
                   <span className="text-muted-foreground"> · {tx(entry.place, locale)}</span>
@@ -111,10 +114,20 @@ export default async function CvPage({ params }: LocaleParams) {
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-sm leading-relaxed">
-          <span className="text-muted-foreground">{tx(playing.clubsLabel, locale)}: </span>
-          {playing.clubs.map((club) => `${club.name} (${club.years})`).join(", ")}
-        </p>
+        <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+          {playing.clubs.map((club) => (
+            <li key={`${club.name}-${club.years}`} className="flex items-center gap-2">
+              <img src={club.logo} alt="" className="size-6 shrink-0 object-contain" />
+              <span>
+                {club.name}{" "}
+                <span className="text-muted-foreground">
+                  {club.years} · {club.apps}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-muted-foreground">{tx(playing.appsNote, locale)}</p>
       </article>
     </div>
   );

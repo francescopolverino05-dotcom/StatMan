@@ -1,82 +1,40 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, FileText, Mail, Phone } from "lucide-react";
+import { ArrowUpRight, FileText } from "lucide-react";
 import { SectionHeading } from "../../components/section-heading";
 import { tx, type Locale } from "../../content/i18n";
-import {
-  career,
-  contact,
-  heroFacts,
-  method,
-  playing,
-  profile,
-  site,
-} from "../../content/profile";
-import { tabs, ui } from "../../content/ui";
+import { career, contact, heroFacts, playing, profile, site } from "../../content/profile";
+import { ui } from "../../content/ui";
 import { monthYear, timeInRole } from "../../lib/format";
 import { readLocale, type LocaleParams } from "../../lib/params";
 
 export default async function ProfilePage({ params }: LocaleParams) {
   const locale = await readLocale(params);
-  const coachingTabs = tabs.filter(
-    (tab): tab is Exclude<(typeof tabs)[number], { id: "profile" }> => tab.id !== "profile",
-  );
 
   return (
     <>
       <Hero locale={locale} />
 
       <section id="profile" className="border-b border-line">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <SectionHeading kicker={tx(profile.kicker, locale)} title={tx(profile.title, locale)} />
-          <div className="mt-8 max-w-3xl">
-            <div className="space-y-4 text-[15px] leading-relaxed text-muted-foreground">
+        <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_280px]">
+          <div>
+            <SectionHeading kicker={tx(profile.kicker, locale)} title={tx(profile.title, locale)} />
+            <div className="mt-8 max-w-2xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
               {profile.paragraphs.map((paragraph) => (
                 <p key={paragraph.en}>{tx(paragraph, locale)}</p>
               ))}
             </div>
-            <dl className="mt-8 grid gap-3 sm:grid-cols-3">
-              {profile.facts.map((fact) => (
-                <div key={fact.label.en} className="rounded-lg border border-line bg-card p-4">
-                  <dt className="text-[10px] font-medium tracking-[0.16em] text-gold-deep uppercase">
-                    {tx(fact.label, locale)}
-                  </dt>
-                  <dd className="mt-1.5 text-sm text-foreground">{tx(fact.value, locale)}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
-        </div>
-      </section>
-
-      <section id="method" className="border-b border-line">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <SectionHeading
-            kicker={tx(method.kicker, locale)}
-            title={tx(method.title, locale)}
-            intro={tx(method.intro, locale)}
-          />
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {coachingTabs.map((tab, index) => (
-              <Link
-                key={tab.id}
-                href={`/${locale}${tab.path}`}
-                className="group flex min-h-56 flex-col rounded-xl bg-ink p-5 text-white transition-colors hover:bg-navy"
-              >
-                <span className="font-heading text-4xl leading-none text-gold">0{index + 1}</span>
-                <span className="font-heading mt-auto pt-8 text-2xl leading-none tracking-wide text-white uppercase">
-                  {tx(tab.label, locale)}
-                </span>
-                <span className="mt-3 text-sm leading-relaxed text-white/70">
-                  {tx(method.cards[tab.id], locale)}
-                </span>
-                <ArrowRight
-                  className="mt-4 size-4 text-gold transition-transform group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
+          <dl className="grid content-start gap-px self-start overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-1">
+            {profile.facts.map((fact) => (
+              <div key={fact.label.en} className="bg-card px-5 py-4">
+                <dt className="text-[10px] font-medium tracking-[0.16em] text-gold-deep uppercase">
+                  {tx(fact.label, locale)}
+                </dt>
+                <dd className="mt-1.5 text-sm leading-snug text-foreground">{tx(fact.value, locale)}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
         </div>
       </section>
 
@@ -87,35 +45,51 @@ export default async function ProfilePage({ params }: LocaleParams) {
             title={tx(career.title, locale)}
             intro={tx(career.intro, locale)}
           />
-          <ol className="scrollbar-none mt-10 flex gap-4 overflow-x-auto pb-2">
-            {career.entries.map((entry) => {
+          <ol className="mt-12 max-w-3xl">
+            {career.entries.map((entry, index) => {
               const today = new Date().toISOString().slice(0, 10);
+              const current = !entry.end;
               return (
-                <li
-                  key={entry.club}
-                  className={`flex w-72 shrink-0 flex-col rounded-xl border bg-card p-5 ${
-                    entry.end ? "border-line" : "border-gold-deep"
-                  }`}
-                >
-                  <p className="font-heading text-3xl leading-none tracking-wide text-gold-deep uppercase">
-                    {entry.span
-                      ? tx(entry.span, locale)
-                      : timeInRole(entry.start, entry.end ?? today, locale)}
+                <li key={entry.club} className="grid grid-cols-[7.5rem_1fr] gap-4 sm:grid-cols-[11rem_1fr]">
+                  <p className="pt-1 text-right text-[12px] leading-relaxed tracking-wide text-muted-foreground uppercase">
+                    {monthYear(entry.start, locale)}
+                    <span className="mt-1 block">
+                      {entry.end ? monthYear(entry.end, locale) : tx(ui.present, locale)}
+                    </span>
                   </p>
-                  <p className="mt-3 text-[11px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
-                    {monthYear(entry.start, locale)} —{" "}
-                    {entry.end ? monthYear(entry.end, locale) : tx(ui.present, locale)}
-                  </p>
-                  <h3 className="mt-4 text-2xl leading-none tracking-wide text-foreground uppercase">
-                    {entry.club}
-                  </h3>
-                  <p className="mt-2 text-sm text-foreground">
-                    {tx(entry.role, locale)}
-                    <span className="text-muted-foreground"> · {tx(entry.place, locale)}</span>
-                  </p>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    {tx(entry.note, locale)}
-                  </p>
+                  <div className={`relative pb-10 pl-6 ${index === career.entries.length - 1 ? "pb-0" : ""}`}>
+                    {index !== career.entries.length - 1 ? (
+                      <span className="absolute top-2 bottom-0 left-0 w-px bg-line" aria-hidden="true" />
+                    ) : null}
+                    <span
+                      className={`absolute top-1.5 left-0 size-2.5 -translate-x-1/2 rounded-full ${
+                        current ? "bg-gold-deep" : "border-2 border-gold-deep bg-background"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <p className="font-heading text-xl leading-none tracking-wide text-gold-deep uppercase">
+                      {entry.span
+                        ? tx(entry.span, locale)
+                        : timeInRole(entry.start, entry.end ?? today, locale)}
+                    </p>
+                    <h3 className="mt-2 flex items-center gap-3 text-2xl leading-none tracking-wide text-foreground uppercase">
+                      <span
+                        className={`flex size-11 shrink-0 items-center justify-center ${
+                          entry.plate === "dark" ? "rounded-md bg-ink p-1" : ""
+                        }`}
+                      >
+                        <img src={entry.logo} alt="" className="size-9 object-contain" />
+                      </span>
+                      {entry.club}
+                    </h3>
+                    <p className="mt-2 text-sm text-foreground">
+                      {tx(entry.role, locale)}
+                      <span className="text-muted-foreground"> · {tx(entry.place, locale)}</span>
+                    </p>
+                    <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                      {tx(entry.note, locale)}
+                    </p>
+                  </div>
                 </li>
               );
             })}
@@ -130,32 +104,34 @@ export default async function ProfilePage({ params }: LocaleParams) {
             title={tx(playing.title, locale)}
             intro={tx(playing.intro, locale)}
           />
-          <div className="mt-10">
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {playing.honours.map((honour) => (
-                <div key={honour.figure} className="rounded-lg border border-line bg-card p-5">
-                  <dt className="font-heading text-3xl text-foreground">{honour.figure}</dt>
-                  <dd className="mt-1 text-sm text-muted-foreground">
-                    {tx(honour.label, locale)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <h3 className="mt-8 text-[11px] font-medium tracking-[0.16em] text-gold-deep uppercase [font-family:var(--font-sans)]">
-              {tx(playing.clubsLabel, locale)}
-            </h3>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {playing.clubs.map((club) => (
-                <li
-                  key={`${club.name}-${club.years}`}
-                  className="rounded-full border border-line bg-card px-3 py-1.5 text-sm text-foreground"
-                >
-                  {club.name}
-                  <span className="ml-1.5 text-[12px] text-muted-foreground">{club.years}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
+            {playing.honours.map((honour) => (
+              <div key={honour.figure} className="bg-card px-5 py-6">
+                <dt className="font-heading text-4xl text-foreground">{honour.figure}</dt>
+                <dd className="mt-2 text-sm leading-snug text-muted-foreground">
+                  {tx(honour.label, locale)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <h3 className="mt-10 text-[11px] font-medium tracking-[0.16em] text-gold-deep uppercase [font-family:var(--font-sans)]">
+            {tx(playing.clubsLabel, locale)}
+          </h3>
+          <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 lg:grid-cols-7">
+            {playing.clubs.map((club) => (
+              <li key={`${club.name}-${club.years}`} className="min-w-0 text-center">
+                <span className="mx-auto flex size-14 items-center justify-center">
+                  <img src={club.logo} alt="" className="max-h-12 max-w-12 object-contain" />
+                </span>
+                <p className="mt-2 text-sm leading-tight text-foreground">{club.name}</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {club.years}
+                  <span className="text-foreground/80"> · {club.apps}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-xs text-muted-foreground">{tx(playing.appsNote, locale)}</p>
         </div>
       </section>
 
@@ -167,130 +143,69 @@ export default async function ProfilePage({ params }: LocaleParams) {
 function Hero({ locale }: { locale: Locale }) {
   return (
     <section className="bg-ink text-white">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="flex items-start justify-between gap-5">
-          <div className="max-w-2xl">
-            <p className="rise text-[11px] font-medium tracking-[0.18em] text-gold uppercase">
-              {tx(site.kicker, locale)}
-            </p>
-            <h1 className="rise rise-2 mt-4 text-5xl sm:text-7xl">{site.name}</h1>
-            <p className="rise rise-2 mt-4 text-lg text-white/70">{tx(site.role, locale)}</p>
-          </div>
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_34rem] lg:gap-10">
+        <div>
+          <p className="rise text-[11px] font-medium tracking-[0.18em] text-gold uppercase">
+            {tx(site.kicker, locale)}
+          </p>
+          <h1 className="rise rise-2 mt-4 text-6xl sm:text-7xl">{site.name}</h1>
+          <p className="rise rise-2 mt-5 max-w-xl text-[17px] leading-relaxed text-white/80">
+            {tx(site.lede, locale)}
+          </p>
+        </div>
+        <div className="rise rise-3 flex overflow-hidden rounded-2xl bg-white/[0.07] ring-1 ring-white/15">
           {site.photo ? (
             <Image
               src={site.photo}
               alt={site.name}
-              width={200}
-              height={200}
+              width={560}
+              height={700}
               priority
-              className="rise rise-2 size-24 shrink-0 rounded-2xl object-cover ring-1 ring-white/20 sm:size-40 lg:size-52"
+              className="aspect-[4/5] w-32 shrink-0 object-cover object-top sm:w-56"
             />
           ) : null}
-        </div>
-        <p className="rise rise-3 mt-6 max-w-xl text-[17px] leading-relaxed text-white/80">
-          {tx(site.lede, locale)}
-        </p>
-        <div className="rise rise-3 mt-8 flex flex-wrap items-center gap-3">
-          <Link
-            href={`/${locale}/match-interpretation`}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-ink transition-colors hover:bg-gold"
-          >
-            {tx(tabs[1].label, locale)}
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-          <Link
-            href={`/${locale}/player-identity`}
-            className="inline-flex h-11 items-center rounded-full border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10"
-          >
-            {tx(tabs[4].label, locale)}
-          </Link>
+          <dl className="flex min-w-0 flex-1 flex-col divide-y divide-white/12">
+            {heroFacts.map((fact) => (
+              <div key={fact.label.en} className="flex flex-1 flex-col justify-center px-4 py-3 sm:px-5">
+                <dt className="text-[10px] font-medium tracking-[0.16em] text-gold uppercase">
+                  {tx(fact.label, locale)}
+                </dt>
+                <dd className="mt-1 text-sm leading-snug text-white/90">{tx(fact.value, locale)}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
-
-      <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-8 gap-y-5 border-t border-white/10 px-4 py-5 sm:grid-cols-4 sm:px-6">
-        {heroFacts.map((fact) => (
-          <div key={fact.label.en}>
-            <dt className="text-[10px] font-medium tracking-[0.16em] text-gold uppercase">
-              {tx(fact.label, locale)}
-            </dt>
-            <dd className="mt-1 text-sm leading-snug text-white/85">{tx(fact.value, locale)}</dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }
 
 function ContactSection({ locale }: { locale: Locale }) {
-  const { email, phone, linkedin, representation } = site.contact;
-  const hasDetails = Boolean(email || phone || linkedin || representation);
+  const { linkedin } = site.contact;
 
   return (
     <section id="contact" className="bg-ink text-white">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[2fr_3fr]">
-        <div>
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-xl">
           <p className="text-[11px] font-medium tracking-[0.18em] text-gold uppercase">
             {tx(contact.kicker, locale)}
           </p>
-          <h2 className="mt-2 text-3xl leading-tight sm:text-4xl">{tx(contact.title, locale)}</h2>
-          <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/70">
-            {tx(contact.body, locale)}
-          </p>
+          <h2 className="mt-2 text-4xl leading-tight sm:text-5xl">{tx(contact.title, locale)}</h2>
+          <p className="mt-3 text-[15px] leading-relaxed text-white/70">{tx(contact.body, locale)}</p>
         </div>
-        <div className="flex flex-col gap-3">
-          {email ? (
-            <a
-              href={`mailto:${email}`}
-              className="flex items-center gap-3 rounded-xl border border-white/10 bg-ink-raised p-4 transition-colors hover:border-gold"
-            >
-              <Mail className="size-5 text-gold" aria-hidden="true" />
-              <span>
-                <span className="block text-[10px] tracking-[0.16em] text-white/50 uppercase">
-                  {tx(contact.emailLabel, locale)}
-                </span>
-                <span className="text-[15px]">{email}</span>
-              </span>
-            </a>
-          ) : null}
-          {phone ? (
-            <a
-              href={`tel:${phone.replace(/[^+\d]/g, "")}`}
-              className="flex items-center gap-3 rounded-xl border border-white/10 bg-ink-raised p-4 transition-colors hover:border-gold"
-            >
-              <Phone className="size-5 text-gold" aria-hidden="true" />
-              <span>
-                <span className="block text-[10px] tracking-[0.16em] text-white/50 uppercase">
-                  {tx(contact.phoneLabel, locale)}
-                </span>
-                <span className="text-[15px]">{phone}</span>
-              </span>
-            </a>
-          ) : null}
+        <div className="flex flex-wrap items-center gap-3">
           {linkedin ? (
             <a
               href={linkedin}
-              className="flex items-center gap-3 rounded-xl border border-white/10 bg-ink-raised p-4 transition-colors hover:border-gold"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 text-sm font-medium text-ink transition-colors hover:bg-gold"
             >
-              <ArrowUpRight className="size-5 text-gold" aria-hidden="true" />
-              <span className="text-[15px]">{tx(contact.linkedinLabel, locale)}</span>
+              {tx(contact.linkedinLabel, locale)}
+              <ArrowUpRight className="size-4" aria-hidden="true" />
             </a>
-          ) : null}
-          {representation ? (
-            <p className="rounded-xl border border-white/10 bg-ink-raised p-4">
-              <span className="block text-[10px] tracking-[0.16em] text-white/50 uppercase">
-                {tx(contact.representationLabel, locale)}
-              </span>
-              <span className="text-[15px]">{representation}</span>
-            </p>
-          ) : null}
-          {!hasDetails ? (
-            <p className="rounded-xl border border-dashed border-white/20 p-5 text-[15px] text-white/70">
-              {tx(contact.pending, locale)}
-            </p>
           ) : null}
           <Link
             href={`/${locale}/cv`}
-            className="inline-flex h-11 items-center gap-2 self-start rounded-full border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10"
+            className="inline-flex h-12 items-center gap-2 rounded-full border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10"
           >
             <FileText className="size-4" aria-hidden="true" />
             {tx(ui.cv, locale)}

@@ -39,7 +39,7 @@ export const site = {
   contact: {
     email: "",
     phone: "",
-    linkedin: "",
+    linkedin: "https://www.linkedin.com/in/antonio-nocerino-95a2711a5/",
     /** Agent or representative, shown as plain text. */
     representation: "",
   },
@@ -106,7 +106,7 @@ export const heroFacts: { label: Copy; value: Copy }[] = [
 ];
 
 export const profile = {
-  kicker: c("01 — Profile", "01 — Profilo", "01 — Perfil", "01 — Perfil", "01 — Profil"),
+  kicker: c("Profile", "Profilo", "Perfil", "Perfil", "Profil"),
   title: c("Who am I?", "Chi sono?", "¿Quién soy?", "Quem sou?", "Qui suis-je ?"),
   paragraphs: [
     c(
@@ -214,6 +214,10 @@ export const method = {
 
 export type CareerEntry = {
   club: string;
+  /** Crest in /public, used to identify the club. */
+  logo: string;
+  /** A neon mark that disappears on a light page. */
+  plate?: "dark";
   place: Copy;
   role: Copy;
   /** ISO dates. No end date means he is still in the role. */
@@ -229,11 +233,11 @@ export type CareerEntry = {
 
 export const career = {
   kicker: c(
-    "03 — Coaching path",
-    "03 — Percorso in panchina",
-    "03 — Trayectoria en el banquillo",
-    "03 — Percurso como treinador",
-    "03 — Parcours d’entraîneur",
+    "Coaching",
+    "In panchina",
+    "Banquillo",
+    "Banco",
+    "Banc",
   ),
   title: c("The path", "Il percorso", "El camino", "O percurso", "Le parcours"),
   intro: c(
@@ -246,6 +250,7 @@ export const career = {
   entries: [
     {
       club: "SSC Napoli Under-19",
+      logo: "/crests/napoli.png",
       place: c("Naples, Italy", "Napoli, Italia", "Nápoles, Italia", "Nápoles, Itália", "Naples, Italie"),
       role: c("Head coach", "Allenatore", "Entrenador", "Treinador principal", "Entraîneur principal"),
       start: "2026-07-24",
@@ -259,6 +264,8 @@ export const career = {
     },
     {
       club: "Las Vegas Lights FC",
+      logo: "/crests/lights.png",
+      plate: "dark",
       place: c("Las Vegas, USA", "Las Vegas, USA", "Las Vegas, EE. UU.", "Las Vegas, EUA", "Las Vegas, États-Unis"),
       role: c("Head coach", "Allenatore", "Entrenador", "Treinador principal", "Entraîneur principal"),
       start: "2025-01-09",
@@ -280,6 +287,7 @@ export const career = {
     },
     {
       club: "Miami FC",
+      logo: "/crests/miami.png",
       place: c("Miami, USA", "Miami, USA", "Miami, EE. UU.", "Miami, EUA", "Miami, États-Unis"),
       role: c("Head coach", "Allenatore", "Entrenador", "Treinador principal", "Entraîneur principal"),
       start: "2023-11-14",
@@ -301,6 +309,7 @@ export const career = {
     },
     {
       club: "Potenza Calcio",
+      logo: "/crests/potenza.png",
       place: c("Potenza, Italy", "Potenza, Italia", "Potenza, Italia", "Potenza, Itália", "Potenza, Italie"),
       role: c(
         "Head of youth sector · Under-19 head coach",
@@ -328,6 +337,7 @@ export const career = {
     },
     {
       club: "Orlando City SC Academy",
+      logo: "/crests/orlando.png",
       place: c("Orlando, USA", "Orlando, USA", "Orlando, EE. UU.", "Orlando, EUA", "Orlando, États-Unis"),
       role: c("Youth coach", "Allenatore giovanile", "Entrenador de formación", "Treinador de formação", "Entraîneur de jeunes"),
       start: "2020-01-24",
@@ -352,11 +362,11 @@ export const career = {
 
 export const playing = {
   kicker: c(
-    "04 — As a player",
-    "04 — Da calciatore",
-    "04 — Como jugador",
-    "04 — Como jogador",
-    "04 — Comme joueur",
+    "Playing career",
+    "Carriera da calciatore",
+    "Carrera como jugador",
+    "Carreira de jogador",
+    "Carrière de joueur",
   ),
   title: c(
     "Before the dugout",
@@ -415,26 +425,34 @@ export const playing = {
     },
   ],
   clubsLabel: c("Clubs", "Squadre", "Clubes", "Clubes", "Clubs"),
+  /** One line under the crests. The figure is every competition, not the league alone. */
+  appsNote: c(
+    "The number is appearances, in every competition.",
+    "Il numero sono le presenze, in ogni competizione.",
+    "La cifra son los partidos, en todas las competiciones.",
+    "O número são os jogos, em todas as competições.",
+    "Le chiffre, ce sont les matchs, toutes compétitions.",
+  ),
   clubs: [
-    { name: "Avellino", years: "2003–04" },
-    { name: "Genoa", years: "2004–06" },
-    { name: "Catanzaro", years: "2005" },
-    { name: "Crotone", years: "2005" },
-    { name: "Messina", years: "2006" },
-    { name: "Piacenza", years: "2006–07" },
-    { name: "Juventus", years: "2007–08" },
-    { name: "Palermo", years: "2008–11" },
-    { name: "AC Milan", years: "2011–16" },
-    { name: "West Ham United", years: "2014" },
-    { name: "Torino", years: "2014–15" },
-    { name: "Parma", years: "2015" },
-    { name: "Orlando City", years: "2016–17" },
-    { name: "Benevento", years: "2018" },
+    { name: "Avellino", years: "2003–04", apps: 34, logo: "/crests/avellino.png" },
+    { name: "Genoa", years: "2004–06", apps: 5, logo: "/crests/genoa.png" },
+    { name: "Catanzaro", years: "2005", apps: 21, logo: "/crests/catanzaro.png" },
+    { name: "Crotone", years: "2005", apps: 15, logo: "/crests/crotone.png" },
+    { name: "Messina", years: "2006", apps: 10, logo: "/crests/messina.png" },
+    { name: "Piacenza", years: "2006–07", apps: 39, logo: "/crests/piacenza.png" },
+    { name: "Juventus", years: "2007–08", apps: 36, logo: "/crests/juventus.png" },
+    { name: "Palermo", years: "2008–11", apps: 122, logo: "/crests/palermo.png" },
+    { name: "AC Milan", years: "2011–16", apps: 96, logo: "/crests/milan.png" },
+    { name: "West Ham United", years: "2014", apps: 10, logo: "/crests/westham.png" },
+    { name: "Torino", years: "2014–15", apps: 11, logo: "/crests/torino.png" },
+    { name: "Parma", years: "2015", apps: 21, logo: "/crests/parma.png" },
+    { name: "Orlando City", years: "2016–17", apps: 55, logo: "/crests/orlando.png" },
+    { name: "Benevento", years: "2018", apps: 9, logo: "/crests/benevento.png" },
   ],
 };
 
 export const contact = {
-  kicker: c("05 — Contact", "05 — Contatti", "05 — Contacto", "05 — Contacto", "05 — Contact"),
+  kicker: c("Contact", "Contatti", "Contacto", "Contacto", "Contact"),
   title: c(
     "Get in touch",
     "Per mettersi in contatto",
