@@ -25,7 +25,7 @@ export default async function ProfilePage({ params }: LocaleParams) {
               ))}
             </div>
           </div>
-          <dl className="grid content-start gap-px self-start overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3 lg:grid-cols-1">
+          <dl className="grid content-start gap-px self-start overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-1">
             {profile.facts.map((fact) => (
               <div key={fact.label.en} className="bg-card px-5 py-4">
                 <dt className="text-[10px] font-medium tracking-[0.16em] text-gold-deep uppercase">
@@ -114,6 +114,16 @@ export default async function ProfilePage({ params }: LocaleParams) {
               </div>
             ))}
           </dl>
+          <div className="mt-10 flex items-center gap-4 rounded-xl border border-line bg-card px-5 py-4">
+            <img src={playing.national.logo} alt="" className="size-14 shrink-0 object-contain" />
+            <div className="min-w-0">
+              <p className="text-lg leading-tight text-foreground">{tx(playing.national.name, locale)}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {playing.national.years} · {playing.national.apps} {tx(playing.honours[0].label, locale)}
+              </p>
+              <p className="text-sm text-muted-foreground">{tx(playing.national.note, locale)}</p>
+            </div>
+          </div>
           <h3 className="mt-10 text-[11px] font-medium tracking-[0.16em] text-gold-deep uppercase [font-family:var(--font-sans)]">
             {tx(playing.clubsLabel, locale)}
           </h3>

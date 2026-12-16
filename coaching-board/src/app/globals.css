@@ -133,7 +133,28 @@
   }
 }
 
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
 @media print {
+  .cv-sheet {
+    zoom: 1.12;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .cv-sheet li,
+  .cv-sheet header {
+    break-inside: avoid;
+  }
+
+  html,
+  body {
+    height: auto;
+  }
+
   .no-print {
     display: none !important;
   }

@@ -97,7 +97,7 @@ export const heroFacts: { label: Copy; value: Copy }[] = [
     label: c("As a player", "Da calciatore", "Como jugador", "Como jogador", "Comme joueur"),
     value: c(
       "Midfielder · 15 caps for Italy",
-      "Centrocampista · 15 presenze in Nazionale",
+      "Centrocampista · 15 presenze in Nazionale Italiana",
       "Centrocampista · 15 partidos con Italia",
       "Médio · 15 internacionalizações por Itália",
       "Milieu de terrain · 15 sélections avec l’Italie",
@@ -143,6 +143,16 @@ export const profile = {
         "UEFA Pro · UEFA A · UEFA B",
         "UEFA Pro · UEFA A · UEFA B",
         "UEFA Pro · UEFA A · UEFA B",
+      ),
+    },
+    {
+      label: c("Languages", "Lingue", "Idiomas", "Línguas", "Langues"),
+      value: c(
+        "Italian (mother tongue) · English · Spanish (fluent)",
+        "Italiano (madrelingua) · inglese · spagnolo (fluenti)",
+        "Italiano (lengua materna) · inglés · español (fluidos)",
+        "Italiano (língua materna) · inglês · espanhol (fluentes)",
+        "Italien (langue maternelle) · anglais · espagnol (courants)",
       ),
     },
     {
@@ -269,14 +279,7 @@ export const career = {
       place: c("Las Vegas, USA", "Las Vegas, USA", "Las Vegas, EE. UU.", "Las Vegas, EUA", "Las Vegas, États-Unis"),
       role: c("Head coach", "Allenatore", "Entrenador", "Treinador principal", "Entraîneur principal"),
       start: "2025-01-09",
-      end: "2025-06-10",
-      span: c(
-        "7 months",
-        "7 mesi",
-        "7 meses",
-        "7 meses",
-        "7 mois",
-      ),
+      end: "2025-07-31",
       note: c(
         "Senior head coach in the USL Championship.",
         "Allenatore della prima squadra in USL Championship.",
@@ -387,7 +390,7 @@ export const playing = {
       figure: "15",
       label: c(
         "caps for Italy",
-        "presenze in Nazionale",
+        "presenze in Nazionale Italiana",
         "partidos con Italia",
         "internacionalizações por Itália",
         "sélections avec l’Italie",
@@ -424,6 +427,25 @@ export const playing = {
       ),
     },
   ],
+  national: {
+    name: c(
+      "Italy national team",
+      "Nazionale Italiana",
+      "Selección de Italia",
+      "Seleção da Itália",
+      "Équipe d’Italie",
+    ),
+    logo: "/crests/italia.svg",
+    years: "2007–2012",
+    apps: 15,
+    note: c(
+      "Euro 2012 runner-up · 2008 Olympic Games",
+      "Vicecampione d’Europa 2012 · Olimpiadi 2008",
+      "Subcampeón de Europa 2012 · Juegos Olímpicos 2008",
+      "Vice-campeão da Europa 2012 · Jogos Olímpicos 2008",
+      "Finaliste de l’Euro 2012 · Jeux olympiques 2008",
+    ),
+  },
   clubsLabel: c("Clubs", "Squadre", "Clubes", "Clubes", "Clubs"),
   /** One line under the crests. The figure is every competition, not the league alone. */
   appsNote: c(
