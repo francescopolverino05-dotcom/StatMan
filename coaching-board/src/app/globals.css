@@ -135,38 +135,31 @@
 
 @page {
   size: A4;
-  margin: 10mm;
+  margin: 0;
 }
 
 @media print {
-  .cv-sheet {
-    zoom: 1.12;
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .cv-sheet li,
-  .cv-sheet header {
-    break-inside: avoid;
-  }
-
   html,
   body {
     height: auto;
+    background: white !important;
+    color: black !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .no-print {
     display: none !important;
   }
 
-  body {
-    background: white !important;
-    color: black !important;
-  }
-
-  h1,
-  h2 {
-    text-transform: none;
-    letter-spacing: 0;
+  .cv-print {
+    box-sizing: border-box;
+    width: 210mm;
+    height: 296mm;
+    flex-direction: column;
+    padding: 14mm 15mm 13mm;
+    overflow: hidden;
+    break-after: avoid;
+    page-break-after: avoid;
   }
 }
