@@ -13,7 +13,7 @@ A personal site for Antonio Nocerino, head coach of SSC Napoli Under-19, in the 
 | Player identity | `/en/player-identity` | A pitch in his shape; pick a position to read its profile |
 | CV | `/en/cv` | One printable page (`Print / save as PDF`) |
 
-Languages: English, Italian, Spanish, Portuguese (European) and French. The language is part of the address (`/it/training`), so a link can be sent in the reader's language. `/` forwards to the visitor's browser language.
+Languages: English, Italian and Spanish. Old `/pt` and `/fr` addresses forward to the same page in the visitor's language. The language is part of the address (`/it/training`), so a link can be sent in the reader's language. `/` forwards to the visitor's browser language.
 
 ## Run locally
 
@@ -32,15 +32,13 @@ All text lives in `src/content`:
 - `coaching.ts`: the four coaching tabs
 - `ui.ts`: tab names and small interface labels
 
-In `coaching.ts`, every piece of text that is still `null` shows "Antonio's notes to come" on the page. Replace it with one line per language, always in the order English, Italian, Spanish, Portuguese, French:
+In `coaching.ts`, every piece of text that is still `null` shows "Antonio's notes to come" on the page. Replace it with one line per language, always in the order English, Italian, Spanish:
 
 ```ts
 notes: c(
   "English text",
   "Testo italiano",
   "Texto español",
-  "Texto português",
-  "Texte français",
 ),
 ```
 

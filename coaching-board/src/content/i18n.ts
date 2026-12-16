@@ -2,8 +2,6 @@ export const locales = [
   { code: "en", label: "English" },
   { code: "it", label: "Italiano" },
   { code: "es", label: "Español" },
-  { code: "pt", label: "Português" },
-  { code: "fr", label: "Français" },
 ] as const;
 
 export type Locale = (typeof locales)[number]["code"];
@@ -12,9 +10,9 @@ export const defaultLocale: Locale = "en";
 
 export type Copy = Record<Locale, string>;
 
-/** One string in every site language, always in this order: en, it, es, pt, fr. */
-export function c(en: string, it: string, es: string, pt: string, fr: string): Copy {
-  return { en, it, es, pt, fr };
+/** One string in every site language, always in this order: en, it, es. */
+export function c(en: string, it: string, es: string): Copy {
+  return { en, it, es };
 }
 
 export function tx(copy: Copy, locale: Locale): string {

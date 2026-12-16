@@ -5,8 +5,6 @@ const intlLocale: Record<Locale, string> = {
   en: "en-GB",
   it: "it-IT",
   es: "es-ES",
-  pt: "pt-PT",
-  fr: "fr-FR",
 };
 
 function parse(iso: string): Date {
