@@ -27,13 +27,13 @@ export const site = {
     "Treinador · Licença UEFA Pro · Ex-internacional italiano",
     "Entraîneur · Licence UEFA Pro · Ancien international italien",
   ),
-  /** His own wording, from his CV, including the line about looking for a project. */
+  /** His own wording, from his CV. */
   lede: c(
-    "Ex professional player with a UEFA Pro coaching licence, looking for a project to continue growing as a coach.",
-    "Ex calciatore professionista con licenza UEFA Pro, in cerca di un progetto per continuare a crescere come allenatore.",
-    "Exjugador profesional con licencia UEFA Pro, en busca de un proyecto para seguir creciendo como entrenador.",
-    "Ex-jogador profissional com licença UEFA Pro, à procura de um projeto para continuar a crescer como treinador.",
-    "Ancien joueur professionnel, titulaire de la licence UEFA Pro, à la recherche d’un projet pour continuer à grandir comme entraîneur.",
+    "Ex professional player with a UEFA Pro coaching licence.",
+    "Ex calciatore professionista con licenza UEFA Pro.",
+    "Exjugador profesional con licencia UEFA Pro.",
+    "Ex-jogador profissional com licença UEFA Pro.",
+    "Ancien joueur professionnel, titulaire de la licence UEFA Pro.",
   ),
   /** Leave a field empty to hide it. With every field empty the contact block says details are on their way. */
   contact: {
@@ -225,7 +225,7 @@ export type CareerEntry = {
   end?: string;
   /**
    * How long he says he was there, when that differs from the dates.
-   * Written with "about", because these are his figures, not a day count.
+   * Plain duration only, no "about".
    */
   span?: Copy;
   note: Copy;
@@ -271,11 +271,11 @@ export const career = {
       start: "2025-01-09",
       end: "2025-06-10",
       span: c(
-        "About 7 months",
-        "Circa 7 mesi",
-        "Unos 7 meses",
-        "Cerca de 7 meses",
-        "Environ 7 mois",
+        "7 months",
+        "7 mesi",
+        "7 meses",
+        "7 meses",
+        "7 mois",
       ),
       note: c(
         "Senior head coach in the USL Championship.",
@@ -293,11 +293,11 @@ export const career = {
       start: "2023-11-14",
       end: "2024-10-16",
       span: c(
-        "About a year",
-        "Circa un anno",
-        "Alrededor de un año",
-        "Cerca de um ano",
-        "Environ un an",
+        "A year",
+        "Un anno",
+        "Un año",
+        "Um ano",
+        "Un an",
       ),
       note: c(
         "First senior head-coach role, in the USL Championship.",
@@ -321,11 +321,11 @@ export const career = {
       start: "2022-07-09",
       end: "2023-06-02",
       span: c(
-        "About a year",
-        "Circa un anno",
-        "Alrededor de un año",
-        "Cerca de um ano",
-        "Environ un an",
+        "A year",
+        "Un anno",
+        "Un año",
+        "Um ano",
+        "Un an",
       ),
       note: c(
         "Led the club’s youth sector while coaching its Under-19s.",
@@ -343,11 +343,11 @@ export const career = {
       start: "2020-01-24",
       end: "2022-06-30",
       span: c(
-        "About a year and a half",
-        "Circa un anno e mezzo",
-        "Alrededor de un año y medio",
-        "Cerca de um ano e meio",
-        "Environ un an et demi",
+        "A year and a half",
+        "Un anno e mezzo",
+        "Un año y medio",
+        "Um ano e meio",
+        "Un an et demi",
       ),
       note: c(
         "Began the day after retiring as a player, at the club he had played for in MLS.",
