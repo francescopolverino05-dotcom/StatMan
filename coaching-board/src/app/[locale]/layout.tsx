@@ -29,12 +29,37 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
+  const title = "Nocerino CV";
+  const description = tx(site.lede, locale);
   return {
+    metadataBase: new URL("https://antonio-nocerino-coaching-cv.apps.grok.bot"),
+    applicationName: title,
     title: {
-      default: `${site.name} — ${tx(site.role, locale)}`,
-      template: `%s · ${site.name}`,
+      default: title,
+      template: `%s · ${title}`,
     },
-    description: tx(site.lede, locale),
+    description,
+    openGraph: {
+      type: "website",
+      siteName: title,
+      title,
+      description,
+      locale,
+      images: [
+        {
+          url: "/og.png",
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ["/og.png"],
+    },
   };
 }
 

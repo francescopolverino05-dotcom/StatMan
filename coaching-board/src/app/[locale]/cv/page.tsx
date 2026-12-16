@@ -12,7 +12,14 @@ import { readLocale, type LocaleParams } from "../../../lib/params";
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const locale = await readLocale(params);
-  return { title: "CV", description: tx(site.lede, locale) };
+  const title = "Nocerino CV";
+  const description = tx(site.lede, locale);
+  return {
+    title,
+    description,
+    openGraph: { title, description, siteName: title },
+    twitter: { title, description },
+  };
 }
 
 export default async function CvPage({ params }: LocaleParams) {
