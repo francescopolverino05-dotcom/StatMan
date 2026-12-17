@@ -80,7 +80,7 @@ export default async function LocaleLayout({
         <main id="content" className="flex-1">
           {children}
         </main>
-        <SiteFooter locale={locale} />
+        <SiteFooter />
       </body>
     </html>
   );
