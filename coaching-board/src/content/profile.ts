@@ -37,15 +37,6 @@ export const site = {
     /** Agent or representative, shown as plain text. */
     representation: "",
   },
-  /** Temporary. Remove this credit once the CV is finished. */
-  credit: {
-    label: c(
-      "Site and analysis by Francesco Polverino",
-      "Sito e analisi di Francesco Polverino",
-      "Sitio y análisis de Francesco Polverino",
-    ),
-    href: "https://francesco-polverino.apps.grok.bot",
-  },
 };
 
 export const heroFacts: { label: Copy; value: Copy }[] = [
