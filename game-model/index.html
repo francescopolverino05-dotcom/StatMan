@@ -4,24 +4,42 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Prima squadra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --ink: #071522;
+      --ink: #06131f;
+      --ink-2: #0a1c2c;
       --raised: #10283c;
-      --line: rgba(255, 255, 255, 0.14);
-      --text: #f4f7fb;
-      --mute: #9aafc0;
+      --raised-2: #16344c;
+      --line: rgba(255, 255, 255, 0.12);
+      --line-strong: rgba(255, 255, 255, 0.2);
+      --text: #f3f7fb;
+      --mute: #9bb0c2;
       --mark: #ffe14a;
+      --mark-ink: #1a1604;
       --pitch: #0e4a38;
       --pitch-2: #146048;
+      --soft: rgba(255, 255, 255, 0.045);
+      --space: clamp(28px, 4vw, 48px);
+      --gutter: clamp(20px, 3vw, 36px);
+      --max: 1120px;
+      --font: "Saira", "Segoe UI", sans-serif;
+      --display: "Saira Condensed", "Saira", sans-serif;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background: var(--ink);
+      min-height: 100vh;
       color: var(--text);
-      font: 16px/1.45 system-ui, sans-serif;
+      font: 400 16px/1.5 var(--font);
+      background:
+        radial-gradient(1200px 600px at 12% -10%, rgba(20, 96, 72, 0.28), transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, rgba(255, 225, 74, 0.07), transparent 45%),
+        linear-gradient(180deg, var(--ink-2), var(--ink) 40%, #041018);
+      background-attachment: fixed;
     }
     button, a { font: inherit; color: inherit; }
     header {
@@ -31,193 +49,701 @@
       display: flex;
       align-items: end;
       justify-content: space-between;
-      gap: 24px;
-      padding: 18px 28px 0;
-      background: rgba(7, 21, 34, 0.94);
+      gap: 28px;
+      padding: 14px var(--gutter) 0;
+      background: rgba(6, 19, 31, 0.9);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--line);
     }
-    .mark {
-      margin: 0 0 12px;
-      color: var(--mark);
-      font-size: 12px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
+    .brand {
+      display: grid;
+      gap: 2px;
+      padding-bottom: 12px;
+      min-width: max-content;
     }
-    nav { display: flex; gap: 18px; overflow-x: auto; }
+    .brand .mark {
+      margin: 0;
+      color: var(--mark);
+      font-family: var(--display);
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .brand strong {
+      font-family: var(--display);
+      font-size: 22px;
+      letter-spacing: 0.02em;
+      font-weight: 700;
+      line-height: 1;
+    }
+    nav {
+      position: relative;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 0;
+    }
+    nav::-webkit-scrollbar { height: 0; }
     nav button {
       background: none;
       border: 0;
       border-bottom: 2px solid transparent;
-      padding: 8px 0 12px;
+      padding: 14px 12px 12px;
       color: var(--mute);
       cursor: pointer;
       white-space: nowrap;
+      font-weight: 500;
+      transition: color 160ms ease, border-color 160ms ease;
     }
-    nav button[aria-current="true"] { color: var(--text); border-color: var(--mark); }
-    main { max-width: 1180px; margin: 0 auto; padding: 36px 28px 72px; }
-    h1 { margin: 0; font-size: 42px; letter-spacing: -0.03em; font-weight: 560; }
-    h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mark); font-weight: 600; }
-    .lead { max-width: 640px; margin: 12px 0 0; color: var(--mute); }
-    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
-    .panel { border-top: 1px solid var(--line); padding-top: 16px; }
-    .panel li, .plain li { margin: 8px 0; color: var(--mute); }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-    .chips span, .tag {
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      padding: 6px 10px;
-      color: var(--mute);
-      font-size: 13px;
-    }
-    .board {
-      display: grid;
-      grid-template-columns: minmax(420px, 560px) 1fr;
-      gap: 40px;
-      align-items: start;
-      margin-top: 28px;
-    }
-    .pitch {
-      background: linear-gradient(var(--pitch-2), var(--pitch));
-      clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
-      padding: 28px 18px 22px;
-      display: grid;
-      gap: 10px;
-    }
-    .row { display: flex; justify-content: center; gap: 6px; }
-    .pos, .pos-gap {
-      width: 76px;
-      height: 48px;
-    }
-    .pos-gap { display: inline-block; }
-    .pos {
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: #12352c;
-      color: rgba(255, 255, 255, 0.5);
-      font-size: 15px;
-      font-weight: 650;
-      letter-spacing: 0.04em;
-      cursor: default;
-    }
-    .pos.open { color: #d7efe4; cursor: pointer; }
-    .pos.open:hover { border-color: var(--mark); }
-    .pos.on {
-      background: var(--mark);
-      color: #1a1604;
-      border-color: #fff6c2;
-      font-weight: 650;
-    }
-    .phase {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-    .phase button {
-      border: 1px solid var(--line);
-      background: transparent;
-      color: var(--mute);
-      border-radius: 999px;
-      padding: 7px 12px;
-      cursor: pointer;
-    }
-    .phase button[aria-pressed="true"] {
-      background: var(--mark);
-      color: #1a1604;
+    nav button:hover { color: var(--text); }
+    nav button[aria-current="true"] {
+      color: var(--text);
       border-color: var(--mark);
     }
-    .role h3 { margin: 6px 0 0; font-size: 48px; font-weight: 560; letter-spacing: -0.03em; }
-    .plain { margin: 14px 0 0; padding-left: 1.15rem; }
-    .plain li { margin: 10px 0; color: var(--text); font-size: 17px; line-height: 1.35; }
-    .nums { color: var(--mark); letter-spacing: 0.14em; font-size: 13px; }
-    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
-    .facts div { background: rgba(255,255,255,.06); border-radius: 12px; padding: 14px 16px; }
-    .facts strong { display: block; margin-bottom: 8px; color: var(--mark); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
-    .facts span { display: block; margin-top: 4px; font-size: 16px; }
-    .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 22px; }
-    .day {
-      text-align: left;
-      border: 1px solid var(--line);
-      background: var(--raised);
-      border-radius: 10px;
-      padding: 10px;
-      cursor: pointer;
-      min-height: 92px;
+    main {
+      width: min(var(--max), calc(100% - 2 * var(--gutter)));
+      margin: 0 auto;
+      padding: var(--space) 0 calc(var(--space) * 1.8);
+      animation: rise 320ms ease both;
     }
-    .day strong { display: block; font-size: 13px; }
-    .day em { display: block; margin-top: 8px; font-style: normal; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
-    .day small { display: block; margin-top: 4px; color: var(--mute); font-size: 12px; }
-    .day[aria-pressed="true"] { outline: 2px solid var(--mark); }
-    .rec { --c: #3d9a4a; } .load { --c: #e0a12a; } .act { --c: #f2e15a; } .match { --c: #d64545; }
-    .day em { color: var(--c); }
-    .sheet { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    .sheet article { background: var(--raised); border-radius: 12px; padding: 16px 18px; }
-    .sheet dt { color: var(--mute); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 12px; }
-    .sheet dt:first-child { margin-top: 0; }
-    .sheet dd { margin: 4px 0 0; }
-    .minutes { margin-top: 24px; }
-    .minute { display: grid; grid-template-columns: 64px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
-    .minute b { color: var(--mark); font-size: 22px; font-weight: 560; }
-    .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
-    .phases article { border-top: 2px solid var(--mark); padding-top: 12px; }
-    .note { margin-top: 22px; color: var(--mute); font-size: 14px; }
-    .display {
-      margin: 34px 0 14px;
-      color: var(--text);
-      font-size: clamp(32px, 4vw, 48px);
-      font-weight: 560;
-      letter-spacing: -0.03em;
-      text-transform: none;
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
     }
-    .films { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .film { margin: 0; }
-    .film-hero { grid-column: 1 / -1; }
+    .hero {
+      display: grid;
+      gap: 14px;
+      margin-bottom: calc(var(--space) * 0.85);
+      padding-bottom: calc(var(--space) * 0.55);
+      border-bottom: 1px solid var(--line);
+    }
+    .eyebrow {
+      margin: 0;
+      color: var(--mark);
+      font-family: var(--display);
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(36px, 5vw, 56px);
+      letter-spacing: -0.01em;
+      font-weight: 700;
+      line-height: 0.95;
+    }
+    .lead {
+      margin: 0;
+      max-width: 42rem;
+      color: var(--mute);
+      font-size: 17px;
+      line-height: 1.45;
+    }
+    .band {
+      display: grid;
+      gap: 22px;
+      margin-top: var(--space);
+    }
+    .band-head {
+      display: grid;
+      gap: 6px;
+      max-width: 40rem;
+    }
+    .band-head h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(28px, 3.4vw, 40px);
+      line-height: 1;
+      letter-spacing: -0.01em;
+      font-weight: 700;
+    }
+    .band-head p {
+      margin: 0;
+      color: var(--mute);
+      font-size: 15px;
+    }
+    .subhead {
+      margin: 0;
+      color: var(--mark);
+      font-family: var(--display);
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .films {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+    .films.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .film { margin: 0; display: grid; gap: 12px; }
     .film video {
       display: block;
       width: 100%;
       aspect-ratio: 16 / 9;
       object-fit: cover;
       background: #000;
-      border-radius: 16px;
+      border-radius: 4px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
     }
-    .film figcaption { margin-top: 10px; font-size: 22px; letter-spacing: -0.02em; }
-    .film figcaption span { display: block; margin-top: 4px; color: var(--mute); font-size: 15px; }
-    .goals { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 10px; }
-    .goals ol { margin: 0; padding: 0; list-style: none; }
-    .goals li {
-      font-size: clamp(32px, 4vw, 52px);
-      line-height: 1.02;
-      letter-spacing: -0.035em;
-      font-weight: 560;
+    .film figcaption {
+      min-height: 4.6em;
+      font-family: var(--display);
+      font-size: clamp(20px, 2.2vw, 26px);
+      letter-spacing: 0.01em;
+      line-height: 1.05;
+      font-weight: 600;
     }
-    .techs { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 8px 0 0; }
-    .techs span { font-size: 26px; letter-spacing: -0.03em; }
-    .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
-    .card { background: var(--raised); border-radius: 16px; overflow: hidden; }
-    .card p { margin: 0; padding: 14px 16px 16px; font-size: 26px; line-height: 1.1; letter-spacing: -0.03em; }
-    .programme { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; margin-top: 22px; align-items: start; }
-    .programme article, .draw-card { background: var(--raised); border-radius: 16px; padding: 18px; }
-    .draws { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .film figcaption span {
+      display: block;
+      margin-top: 6px;
+      color: var(--mute);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0;
+      line-height: 1.4;
+    }
+    .goal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .goal-panel {
+      padding: 22px 24px 24px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      border-top: 3px solid var(--mark);
+    }
+    .goal-panel ol {
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+      counter-reset: goal;
+    }
+    .goal-panel li {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      align-items: baseline;
+      font-family: var(--display);
+      font-size: clamp(24px, 2.8vw, 34px);
+      line-height: 1.05;
+      letter-spacing: 0.01em;
+      font-weight: 600;
+      counter-increment: goal;
+    }
+    .goal-panel li::before {
+      content: counter(goal);
+      color: var(--mark);
+      font-size: 0.55em;
+      letter-spacing: 0.08em;
+    }
+    .tech-block {
+      display: grid;
+      gap: 14px;
+      padding: 20px 22px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+    .techs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .techs span {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.2;
+    }
+    .principle-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .principle-grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .principle {
+      margin: 0;
+      display: grid;
+      gap: 0;
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+      transition: border-color 160ms ease, transform 160ms ease;
+    }
+    .principle:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-2px);
+    }
+    .principle svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: linear-gradient(160deg, var(--pitch-2), var(--pitch));
+    }
+    .principle figcaption {
+      padding: 12px 14px 14px;
+      font-family: var(--display);
+      font-size: 18px;
+      line-height: 1.1;
+      letter-spacing: 0.01em;
+      font-weight: 600;
+    }
+    .principle figcaption span {
+      display: block;
+      margin-top: 5px;
+      color: var(--mute);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0;
+      line-height: 1.35;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr);
+      gap: clamp(24px, 4vw, 48px);
+      align-items: start;
+    }
+    .pitch-wrap {
+      position: sticky;
+      top: 84px;
+    }
+    .pitch {
+      background: linear-gradient(165deg, var(--pitch-2), var(--pitch));
+      clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+      padding: 30px 16px 24px;
+      display: grid;
+      gap: 10px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+    }
+    .row { display: flex; justify-content: center; gap: 6px; }
+    .pos, .pos-gap {
+      width: clamp(58px, 8vw, 76px);
+      height: 48px;
+    }
+    .pos-gap { display: inline-block; }
+    .pos {
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #12352c;
+      color: rgba(255, 255, 255, 0.45);
+      font-family: var(--display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: default;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+    .pos.open { color: #d7efe4; cursor: pointer; }
+    .pos.open:hover { border-color: var(--mark); }
+    .pos.on {
+      background: var(--mark);
+      color: var(--mark-ink);
+      border-color: #fff6c2;
+    }
+    .role {
+      display: grid;
+      gap: 18px;
+      padding: 8px 0 0;
+    }
+    .phase {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      width: fit-content;
+      background: rgba(0, 0, 0, 0.18);
+    }
+    .phase button {
+      border: 0;
+      background: transparent;
+      color: var(--mute);
+      border-radius: 999px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .phase button[aria-pressed="true"] {
+      background: var(--mark);
+      color: var(--mark-ink);
+    }
+    .role-title .nums {
+      margin: 0;
+      color: var(--mark);
+      letter-spacing: 0.16em;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .role-title h3 {
+      margin: 4px 0 0;
+      font-family: var(--display);
+      font-size: clamp(40px, 5vw, 56px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 0.95;
+    }
+    .covers {
+      margin: 8px 0 0;
+      color: var(--mute);
+      font-size: 15px;
+    }
+    .plain {
+      margin: 0;
+      padding-left: 1.1rem;
+      display: grid;
+      gap: 10px;
+    }
+    .plain li {
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.4;
+    }
+    .facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .facts div {
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--soft);
+    }
+    .facts strong {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--mark);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .facts span {
+      display: block;
+      margin-top: 4px;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .day {
+      text-align: left;
+      border: 1px solid var(--line);
+      background: rgba(16, 40, 60, 0.72);
+      border-radius: 4px;
+      padding: 12px 12px 14px;
+      cursor: pointer;
+      min-height: 104px;
+      transition: border-color 140ms ease, transform 140ms ease, background 140ms ease;
+    }
+    .day:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-1px);
+    }
+    .day strong {
+      display: block;
+      font-family: var(--display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .day em {
+      display: block;
+      margin-top: 10px;
+      font-style: normal;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--c);
+    }
+    .day small {
+      display: block;
+      margin-top: 6px;
+      color: var(--mute);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    .day[aria-pressed="true"] {
+      outline: 2px solid var(--mark);
+      outline-offset: 1px;
+      background: var(--raised-2);
+    }
+    .rec { --c: #5fbf6c; }
+    .load { --c: #e0a12a; }
+    .act { --c: #f2e15a; }
+    .match { --c: #e35a5a; }
+    .programme {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 18px;
+      margin-top: 22px;
+      align-items: start;
+    }
+    .programme.solo {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 640px;
+    }
+    .programme article,
+    .draw-card,
+    .side-card {
+      background: rgba(16, 40, 60, 0.72);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 20px 22px;
+    }
+    .programme h2,
+    .side-card h2 {
+      margin: 0 0 14px;
+      font-family: var(--display);
+      font-size: 28px;
+      line-height: 1;
+      font-weight: 700;
+    }
+    .draws {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
     .draw-card { padding: 12px; }
-    .draw-card svg { display: block; width: 100%; height: auto; background: #0e4a38; border-radius: 12px; }
-    .draw-card figcaption { margin-top: 8px; font-size: 15px; }
-    .draw-card figcaption span { display: block; margin-top: 2px; color: var(--mute); font-size: 13px; }
-    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 14px 0 0; }
-    .meta dt { color: var(--mark); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
-    .meta dd { margin: 3px 0 0; font-size: 15px; }
-    .card svg { display: block; width: 100%; height: auto; background: #0e4a38; }
-    .covers { margin: 8px 0 0; color: var(--text); font-size: 16px; }
-    @media (max-width: 860px) {
-      .split, .board, .sheet, .phases, .days, .films, .goals, .gallery, .facts, .programme, .draws { grid-template-columns: 1fr; }
+    .draw-card svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #0e4a38;
+      border-radius: 3px;
+    }
+    .draw-card figcaption {
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .draw-card figcaption span {
+      display: block;
+      margin-top: 3px;
+      color: var(--mute);
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 16px;
+      margin: 16px 0 0;
+    }
+    .meta dt {
+      color: var(--mark);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .meta dd {
+      margin: 3px 0 0;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .pair-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .info-panel {
+      padding: 22px 24px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--soft);
+      display: grid;
+      gap: 10px;
+    }
+    .info-panel h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(24px, 2.8vw, 32px);
+      line-height: 1.05;
+      font-weight: 700;
+    }
+    .info-panel p {
+      margin: 0;
+      color: var(--mute);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    .minutes {
+      display: grid;
+      gap: 0;
+      max-width: 640px;
+      border-top: 1px solid var(--line);
+    }
+    .minute {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+      align-items: start;
+    }
+    .minute b {
+      color: var(--mark);
+      font-family: var(--display);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+    .minute strong {
+      display: block;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .minute p {
+      margin: 0;
+      color: var(--mute);
+      font-size: 15px;
+    }
+    .phases {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .phase-card {
+      padding: 22px 20px 24px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--soft);
+      border-top: 3px solid var(--mark);
+      display: grid;
+      gap: 12px;
+      min-height: 100%;
+    }
+    .phase-card .step {
+      margin: 0;
+      color: var(--mark);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .phase-card h2 {
+      margin: 0;
+      min-height: 2.2em;
+      font-family: var(--display);
+      font-size: 26px;
+      line-height: 1.1;
+      font-weight: 700;
+    }
+    .phase-card .ages {
+      margin: 0;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .phase-card .detail {
+      margin: 0;
+      color: var(--mute);
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .growth {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 0;
+      border-top: 1px solid var(--line);
+    }
+    .growth li {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 14px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.45;
+    }
+    .growth li::before {
+      content: attr(data-n);
+      color: var(--mark);
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+    @media (max-width: 980px) {
+      .films,
+      .principle-grid,
+      .principle-grid.cols-3,
+      .board,
+      .programme,
+      .pair-grid,
+      .goal-grid,
+      .phases { grid-template-columns: 1fr 1fr; }
+      .films.pair { grid-template-columns: 1fr 1fr; }
+      .days { grid-template-columns: repeat(4, 1fr); }
+      .pitch-wrap { position: static; }
+    }
+    @media (max-width: 720px) {
+      header { display: block; padding-top: 12px; }
+      nav {
+        margin-top: 4px;
+        mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), transparent);
+      }
+      .films,
+      .films.pair,
+      .principle-grid,
+      .principle-grid.cols-3,
+      .board,
+      .programme,
+      .programme.solo,
+      .pair-grid,
+      .goal-grid,
+      .phases,
+      .facts,
+      .draws,
+      .meta,
+      .days { grid-template-columns: 1fr; }
       .days { grid-template-columns: repeat(2, 1fr); }
-      .film-hero { grid-column: auto; }
-      header { display: block; }
+      .minute { grid-template-columns: 56px 1fr; gap: 12px; }
+      .phase-card h2 { min-height: 0; }
     }
   </style>
 </head>
 <body>
   <header>
-    <p class="mark">Prima squadra</p>
-    <nav id="nav"></nav>
+    <div class="brand">
+      <p class="mark">Prima squadra</p>
+      <strong>Modello di gioco</strong>
+    </div>
+    <nav id="nav" aria-label="Sezioni"></nav>
   </header>
   <main id="app"></main>
   <script>
@@ -324,17 +850,44 @@
       [...nav.children].forEach((button) => button.setAttribute("aria-current", button.dataset.id === section));
       app.innerHTML = views[section]();
       bind();
+      window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
     }
 
     function list(items) {
       return `<ul class="plain">${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
     }
 
-    function film(src, poster, title, line, hero) {
-      return `<figure class="film${hero ? " film-hero" : ""}">
+    function film(src, poster, title, line) {
+      return `<figure class="film">
         <video src="${src}" poster="${poster}" autoplay muted loop playsinline controls></video>
         <figcaption>${title}<span>${line}</span></figcaption>
       </figure>`;
+    }
+
+    function hero(title, lead) {
+      return `<div class="hero">
+        <p class="eyebrow">Prima squadra</p>
+        <h1>${title}</h1>
+        ${lead ? `<p class="lead">${lead}</p>` : ""}
+      </div>`;
+    }
+
+    function bandHead(title, note) {
+      return `<div class="band-head">
+        <h2>${title}</h2>
+        ${note ? `<p>${note}</p>` : ""}
+      </div>`;
+    }
+
+    function words(items) {
+      return `<div class="techs">${items.map((item) => `<span>${item}</span>`).join("")}</div>`;
+    }
+
+    function techBlock(label, items) {
+      return `<div class="tech-block">
+        <p class="subhead">${label}</p>
+        ${words(items)}
+      </div>`;
     }
 
     function dot(x, y, fill, ball) {
@@ -362,19 +915,19 @@
             <circle cx="46" cy="0" r="9" fill="#fff" stroke="#1a1604" stroke-width="2"/>
           </g>`
         : "";
-      const tag = scene.tag
-        ? `<text x="16" y="30" fill="#ffe14a" font-size="15" font-family="system-ui,sans-serif">${scene.tag}</text>`
-        : "";
       return `<svg viewBox="0 0 320 192" aria-hidden="true">
         <rect x="8" y="8" width="304" height="176" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.5"/>
         <line x1="160" y1="8" x2="160" y2="184" stroke="rgba(255,255,255,.28)"/>
         <circle cx="160" cy="96" r="22" fill="none" stroke="rgba(255,255,255,.28)"/>
-        ${bands}${curves}${arrows}${ours}${theirs}${foot}${tag}
+        ${bands}${curves}${arrows}${ours}${theirs}${foot}
       </svg>`;
     }
 
-    function cards(items) {
-      return `<div class="gallery">${items.map((item) => `<article class="card">${board(item)}<p>${item.name}</p></article>`).join("")}</div>`;
+    function principles(items, cols) {
+      const gridClass = cols === 3 ? "principle-grid cols-3" : "principle-grid";
+      return `<div class="${gridClass}">${items.map((item) =>
+        `<figure class="principle">${board(item)}<figcaption>${item.name}<span>${item.tag}</span></figcaption></figure>`
+      ).join("")}</div>`;
     }
 
     const withBall = [
@@ -430,7 +983,7 @@
     }
 
     function systemPitch(kind) {
-      const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#ffe14a"/>`;
+      const markDot = (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#ffe14a"/>`;
       const link = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffe14a" stroke-width="2" stroke-linecap="round"/>`;
       const ball = (x, y) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="#1a1604" stroke-width="1"/>`;
       const goal = `<rect x="44" y="128" width="32" height="12" fill="none" stroke="rgba(255,255,255,.7)"/>`;
@@ -461,7 +1014,7 @@
         <rect x="8" y="8" width="104" height="134" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.4"/>
         ${goal}
         ${setup.marks.join("")}
-        ${setup.players.map(([x, y]) => dot(x, y)).join("")}
+        ${setup.players.map(([x, y]) => markDot(x, y)).join("")}
         ${ball(...setup.ball)}
       </svg>`;
     }
@@ -469,51 +1022,65 @@
     const views = {
       identity() {
         return `
-          <h1>Identità di gioco</h1>
-          <p class="lead">Prima squadra. Le clip sono le sue, dal progetto.</p>
-          <h2 class="display">Con la palla</h2>
-          <div class="films">
-            ${film("clips/costruzione.mp4", "clips/costruzione.jpg", "Costruzione dal basso su rimessa dal fondo", "I difensori escono in base alla pressione avversaria.", true)}
-            ${film("clips/spazio.mp4", "clips/spazio.jpg", "Occupazione dello spazio", "Lo sviluppo passa dal portiere.")}
-            ${film("clips/inserimenti.mp4", "clips/inserimenti.jpg", "Inserimenti senza palla", "Chi non ha il pallone attacca lo spazio.")}
-          </div>
-          <h2 class="display">Senza palla</h2>
-          <div class="films">
-            ${film("clips/riaggressione.mp4", "clips/riaggressione.jpg", "Riaggressione e preventiva", "Persa la palla, si va a riprenderla.")}
-            ${film("clips/riorganizza.mp4", "clips/riorganizza.jpg", "Quando la riaggressione viene superata", "La squadra cambia atteggiamento e si riorganizza.")}
-          </div>`;
+          ${hero("Identità di gioco", "Prima squadra. Le clip sono le sue, dal progetto.")}
+          <section class="band">
+            ${bandHead("Con la palla", "Costruzione, spazio, inserimenti.")}
+            <div class="films">
+              ${film("clips/costruzione.mp4", "clips/costruzione.jpg", "Costruzione dal basso su rimessa dal fondo", "I difensori escono in base alla pressione avversaria.")}
+              ${film("clips/spazio.mp4", "clips/spazio.jpg", "Occupazione dello spazio", "Lo sviluppo passa dal portiere.")}
+              ${film("clips/inserimenti.mp4", "clips/inserimenti.jpg", "Inserimenti senza palla", "Chi non ha il pallone attacca lo spazio.")}
+            </div>
+          </section>
+          <section class="band">
+            ${bandHead("Senza palla", "Riaggressione e riorganizzazione.")}
+            <div class="films pair">
+              ${film("clips/riaggressione.mp4", "clips/riaggressione.jpg", "Riaggressione e preventiva", "Persa la palla, si va a riprenderla.")}
+              ${film("clips/riorganizza.mp4", "clips/riorganizza.jpg", "Quando la riaggressione viene superata", "La squadra cambia atteggiamento e si riorganizza.")}
+            </div>
+          </section>`;
       },
       principles() {
         const attackTech = ["Passaggio lungo", "Controllo", "Conduzione", "Cross", "Dribbling", "Passaggio", "Tiri", "Finalizzazione", "Colpire di testa", "Superfici di colpire", "Gamba non dominante", "Postura corretta"];
         const defendTech = ["Intercettazione", "Anticipazione", "Contrasto", "Dribbling", "Colpire di testa", "Carica", "Basso centro di gravità", "Posizione corretta del corpo"];
         const inGame = ["Palla dentro, palla fuori", "Posizione e spazio", "Palla aperta, palla chiusa", "Ampiezza", "Gioco a destra per andare a sinistra", "Rifinitura", "Attacco la linea", "Situazione di cross", "Attacco d’area", "Considerando l’avversario", "1v1", "Tipi di cross", "Timing", "Vinci il secondo pallone", "Profondità", "Superiorità numerica", "Superiorità posizionale", "Velocità di gioco", "Trova l’uomo libero", "Terzo uomo"];
         const outGame = ["Equilibrio", "Relazione palla-marcatura", "Fallo tattico", "Rincorrere", "Evitare giocate tra le linee", "Difendere un cross", "Difesa dell’area", "Difendere un attacco", "Difendere di reparto", "Difendere una conduzione", "Non guardare solo la palla", "Marcare l’uomo, contatto", "Difendere l’1v1", "Difesa di un attacco diretto", "Contropiede"];
-        const words = (items) => `<div class="techs">${items.map((item) => `<span>${item}</span>`).join("")}</div>`;
         return `
-          <h1>Principi</h1>
-          <div class="goals">
-            <article>
-              <h2 class="display">Con la palla</h2>
-              <ol><li>Fare gol</li><li>Mantenere la palla</li><li>Invadere</li></ol>
-            </article>
-            <article>
-              <h2 class="display">Senza palla</h2>
-              <ol><li>Difendere la porta</li><li>Evitare la ripartenza</li><li>Conquistare la palla</li></ol>
-            </article>
-          </div>
-          <h2 class="display">Tecnica, con la palla</h2>
-          ${words(attackTech)}
-          <h2 class="display">Individuali, con la palla</h2>
-          ${cards(withBall)}
-          <h2 class="display">Nel possesso</h2>
-          ${words(inGame)}
-          <h2 class="display">Tecnica, senza palla</h2>
-          ${words(defendTech)}
-          <h2 class="display">Individuali, senza palla</h2>
-          ${cards(withoutBall)}
-          <h2 class="display">Collettivi, senza palla</h2>
-          ${cards(collective)}
-          ${words(outGame)}`;
+          ${hero("Principi", "Obiettivi, tecnica e comportamenti — con e senza palla.")}
+          <section class="band">
+            ${bandHead("Obiettivi")}
+            <div class="goal-grid">
+              <article class="goal-panel">
+                <p class="subhead">Con la palla</p>
+                <ol><li>Fare gol</li><li>Mantenere la palla</li><li>Invadere</li></ol>
+              </article>
+              <article class="goal-panel">
+                <p class="subhead">Senza palla</p>
+                <ol><li>Difendere la porta</li><li>Evitare la ripartenza</li><li>Conquistare la palla</li></ol>
+              </article>
+            </div>
+          </section>
+          <section class="band">
+            ${bandHead("Con la palla")}
+            ${techBlock("Tecnica", attackTech)}
+            <div>
+              <p class="subhead" style="margin-bottom:12px">Individuali</p>
+              ${principles(withBall)}
+            </div>
+            ${techBlock("Nel possesso", inGame)}
+          </section>
+          <section class="band">
+            ${bandHead("Senza palla")}
+            ${techBlock("Tecnica", defendTech)}
+            <div>
+              <p class="subhead" style="margin-bottom:12px">Individuali</p>
+              ${principles(withoutBall)}
+            </div>
+            <div>
+              <p class="subhead" style="margin-bottom:12px">Collettivi</p>
+              ${principles(collective, 3)}
+            </div>
+            ${techBlock("Fuori possesso", outGame)}
+          </section>`;
       },
       players() {
         const role = roles[roleId];
@@ -525,25 +1092,26 @@
           return `<button type="button" class="pos${id ? " open" : ""}${on ? " on" : ""}" data-role="${id || ""}" ${id ? "" : "disabled"}>${label}</button>`;
         }).join("")}</div>`).join("");
         return `
-          <h1>Profilo del giocatore</h1>
+          ${hero("Profilo del giocatore", "Ruoli in stile Football Manager: seleziona la posizione sulla tavola.")}
           <div class="board">
-            <div class="pitch">${pitch}</div>
+            <div class="pitch-wrap"><div class="pitch">${pitch}</div></div>
             <div class="role">
               <div class="phase">
                 <button type="button" data-phase="attack" aria-pressed="${phase === "attack"}">Con la palla</button>
                 <button type="button" data-phase="defend" aria-pressed="${phase === "defend"}">Senza palla</button>
               </div>
-              <p class="nums">${role.numbers}</p>
-              <h3>${role.name}</h3>
-              ${role.covers ? `<p class="covers">${role.covers}</p>` : ""}
+              <div class="role-title">
+                <p class="nums">${role.numbers}</p>
+                <h3>${role.name}</h3>
+                ${role.covers ? `<p class="covers">${role.covers}</p>` : ""}
+              </div>
               ${list(lines)}
               <div class="facts">
                 <div><strong>Fisico</strong>${role.body.map((item) => `<span>${item}</span>`).join("")}</div>
                 <div><strong>Mentale</strong>${role.mind.map((item) => `<span>${item}</span>`).join("")}</div>
               </div>
             </div>
-          </div>
-          `;
+          </div>`;
       },
       week() {
         const day = days[dayIndex];
@@ -571,23 +1139,23 @@
             </figure>
           </div>
           <dl class="meta">${fields.filter(([label]) => label !== "Spazio" && label !== "Tipo di contenuto").map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>` : "";
+        const side = drawings
+          ? `<div>${drawings}</div>`
+          : (day.detail ? `<div class="side-card"><h2>${day.type}</h2><p class="covers">${day.detail}</p></div>` : "");
         return `
-          <h1>Programmazione dell’allenamento</h1>
-          <p class="lead">La seduta del giorno, e accanto come è fatto l’esercizio: lo spazio, e il sistema.</p>
+          ${hero("Programmazione dell’allenamento", "La seduta del giorno, e accanto come è fatto l’esercizio: lo spazio, e il sistema.")}
           <div class="days">${days.map((item, index) => `
             <button type="button" class="day ${item.kind}" data-day="${index}" aria-pressed="${index === dayIndex}">
               <strong>${item.name}</strong>
               <em>${item.type}</em>
               <small>${item.dynamic}</small>
             </button>`).join("")}</div>
-          <div class="programme">
+          <div class="programme${side ? "" : " solo"}">
             <article>
               <h2>${day.name} · ${day.dynamic || day.type}</h2>
               ${list(day.plan)}
             </article>
-            <div>
-              ${drawings || `<article><h2>${day.type}</h2><p class="covers">${day.detail || day.plan[0]}</p></article>`}
-            </div>
+            ${side}
           </div>`;
       },
       session() {
@@ -598,61 +1166,80 @@
           ["4–5", "Inizia", "Feedback sul flusso. Ci si ferma solo se serve."],
         ];
         return `
-          <h1>Struttura d’allenamento</h1>
-          <div class="goals">
-            <article>
-              <h2 class="display">Pratica osservativa</h2>
-              <p class="covers">Video individuale per la posizione. Si osserva il contenuto. Un video breve, poi il contenuto dell’allenamento.</p>
-            </article>
-            <article>
-              <h2 class="display">Pratica sul campo</h2>
-              <p class="covers">Feedback estrinseco: le spiegazioni. Poi si gioca.</p>
-            </article>
-          </div>
-          <h2 class="display">I cinque minuti</h2>
-          <div class="minutes">${steps.map(([n, title, body]) => `<div class="minute"><b>${n}</b><div><strong>${title}</strong><p class="note" style="margin:4px 0 0">${body}</p></div></div>`).join("")}</div>
-          <div class="goals">
-            <article>
-              <h2 class="display">Cosa fare?</h2>
-              <p class="covers">Quello che dice l’allenatore. Le regole, il contenuto, la dimostrazione.</p>
-            </article>
-            <article>
-              <h2 class="display">Come farlo?</h2>
-              <p class="covers">Feedback intrinseco: che cosa prova il giocatore mentre esegue.</p>
-            </article>
-          </div>`;
+          ${hero("Struttura d’allenamento", "Dal video al campo, poi i primi minuti della seduta.")}
+          <section class="band">
+            ${bandHead("Due pratiche")}
+            <div class="pair-grid">
+              <article class="info-panel">
+                <h2>Pratica osservativa</h2>
+                <p>Video individuale per la posizione. Si osserva il contenuto. Un video breve, poi il contenuto dell’allenamento.</p>
+              </article>
+              <article class="info-panel">
+                <h2>Pratica sul campo</h2>
+                <p>Feedback estrinseco: le spiegazioni. Poi si gioca.</p>
+              </article>
+            </div>
+          </section>
+          <section class="band">
+            ${bandHead("I cinque minuti")}
+            <div class="minutes">${steps.map(([n, title, body]) =>
+              `<div class="minute"><b>${n}</b><div><strong>${title}</strong><p>${body}</p></div></div>`
+            ).join("")}</div>
+          </section>
+          <section class="band">
+            ${bandHead("Due domande")}
+            <div class="pair-grid">
+              <article class="info-panel">
+                <h2>Cosa fare?</h2>
+                <p>Quello che dice l’allenatore. Le regole, il contenuto, la dimostrazione.</p>
+              </article>
+              <article class="info-panel">
+                <h2>Come farlo?</h2>
+                <p>Feedback intrinseco: che cosa prova il giocatore mentre esegue.</p>
+              </article>
+            </div>
+          </section>`;
       },
       youth() {
+        const growth = [
+          "Il portiere nei possessi e nei rondo. Da play nella prima partitella della settimana. L’età, sul foglio, è ancora segnata con un punto di domanda.",
+          "Partite ed esercitazioni con ruoli che il gioco può davvero occupare, per la sua dinamicità.",
+          "L’assetto tattico continua a cambiare almeno fino ai 16 o 17 anni.",
+          "Video individuale fino ai 15 o 16, per arrivare al gesto più in fretta. Poi il giocatore e l’allenatore in campo, sulla giocata di quella occasione.",
+          "Situazioni in difficoltà fin da piccoli: 3v1, 5v2.",
+          "Partita senza casacca. Testa alta, trovare il compagno, capire da dove arriva il pericolo, comunicare.",
+        ];
         return `
-          <h1>Settore giovanile</h1>
-          <p class="lead">Tre fasi. L’età del portiere nei rondo, nel foglio, è ancora da fissare.</p>
-          <div class="phases">
-            <article>
-              <h2>Fase 1 · Creatività</h2>
-              <p class="covers">U6, U7, U8, U9, U10. Calcio a 5. 1-3-1 e 1-2-2.</p>
-              <p class="covers">Io, palla, spazi. Pedagogia attiva.</p>
-            </article>
-            <article>
-              <h2>Fase 2 · Principi individuali</h2>
-              <p class="covers">U11, U12, U13, U14. Calcio a 8. 1-3-1-3 e 1-2-3-2.</p>
-              <p class="covers">Entra il compagno vicino, poi il compagno lontano.</p>
-            </article>
-            <article>
-              <h2>Fase 3 · Collettivo, poi competizione</h2>
-              <p class="covers">U15, U16, U17, U18, U19, U23. Calcio a 11.</p>
-              <p class="covers">1-4-3-3, 1-4-4-2, 1-3-4-3, 1-3-5-2. Entra il rivale. Pedagogia direttiva.</p>
-            </article>
-          </div>
-          <h2 class="display">Crescita tecnico-tattica</h2>
-          ${list([
-            "Il portiere nei possessi e nei rondo. Da play nella prima partitella della settimana. L’età, sul foglio, è ancora segnata con un punto di domanda.",
-            "Partite ed esercitazioni con ruoli che il gioco può davvero occupare, per la sua dinamicità.",
-            "L’assetto tattico continua a cambiare almeno fino ai 16 o 17 anni.",
-            "Video individuale fino ai 15 o 16, per arrivare al gesto più in fretta. Poi il giocatore e l’allenatore in campo, sulla giocata di quella occasione.",
-            "Situazioni in difficoltà fin da piccoli: 3v1, 5v2.",
-            "Partita senza casacca. Testa alta, trovare il compagno, capire da dove arriva il pericolo, comunicare.",
-          ])}
-        `;
+          ${hero("Settore giovanile", "Tre fasi. L’età del portiere nei rondo, nel foglio, è ancora da fissare.")}
+          <section class="band">
+            ${bandHead("Tre fasi")}
+            <div class="phases">
+              <article class="phase-card">
+                <p class="step">Fase 1</p>
+                <h2>Creatività</h2>
+                <p class="ages">U6, U7, U8, U9, U10. Calcio a 5. 1-3-1 e 1-2-2.</p>
+                <p class="detail">Io, palla, spazi. Pedagogia attiva.</p>
+              </article>
+              <article class="phase-card">
+                <p class="step">Fase 2</p>
+                <h2>Principi individuali</h2>
+                <p class="ages">U11, U12, U13, U14. Calcio a 8. 1-3-1-3 e 1-2-3-2.</p>
+                <p class="detail">Entra il compagno vicino, poi il compagno lontano.</p>
+              </article>
+              <article class="phase-card">
+                <p class="step">Fase 3</p>
+                <h2>Collettivo, poi competizione</h2>
+                <p class="ages">U15, U16, U17, U18, U19, U23. Calcio a 11.</p>
+                <p class="detail">1-4-3-3, 1-4-4-2, 1-3-4-3, 1-3-5-2. Entra il rivale. Pedagogia direttiva.</p>
+              </article>
+            </div>
+          </section>
+          <section class="band">
+            ${bandHead("Crescita tecnico-tattica")}
+            <ol class="growth">
+              ${growth.map((item, index) => `<li data-n="${String(index + 1).padStart(2, "0")}">${item}</li>`).join("")}
+            </ol>
+          </section>`;
       },
     };
 
