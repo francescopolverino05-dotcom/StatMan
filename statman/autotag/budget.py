@@ -14,20 +14,20 @@ Cap precedence (``job_cap``):
    $0.40), never above ``STATMAN_JOB_MAX_COST`` when that is set;
 3. longer runs: ``STATMAN_JOB_MAX_COST`` (default $4.00).
 
-Cost model (google/gemini-2.5-flash through OpenRouter, calibrated on the
-nsat1600b run of 2026-10-25: 6 calls at 5 fps, 89.6k prompt tokens and
-5.3k-11.1k completion tokens for $0.047-0.061 each):
+Cost model (google/gemini-3-flash-preview through OpenRouter). The previous
+default google/gemini-2.5-flash is retired and returns HTTP 404.
 
 * Gemini bills ~290 prompt tokens per *video second* it samples (258 image
   tokens + ~32 per-second overhead; the file is time-stretched so one video
   second = one real frame). Resolution does not change this count, fps does.
-  A 60 s clip at 5 fps = 300 frames = 87k tokens + ~2.6k prompt text = 89.6k.
-* Effective prices from that run: ~$0.375 / M prompt tokens, ~$2.50 / M
-  completion tokens (completion includes the model's reasoning tokens).
+  A 60 s clip at 2 fps = 120 frames = 34.8k video tokens + ~2.6k prompt text.
+  A 30 s clip at 2 fps is 60 frames; undersampling (~3-4 frames) is a bug.
+* OpenRouter list prices for google/gemini-3-flash-preview: $0.50 / M prompt
+  tokens, $3.00 / M completion tokens (completion includes reasoning tokens).
 
-  60 s clip at 2 fps:  2.6k + 120 x 290 = 37.4k prompt  -> $0.014
-                       ~5k completion (capped by TAGGER_MAX_TOKENS) -> $0.0125
-                       = ~$0.027 per clip  (was ~$0.051 at 5 fps)
+  60 s clip at 2 fps:  2.6k + 120 x 290 = 37.4k prompt  -> $0.019
+                       ~5k completion (capped by TAGGER_MAX_TOKENS) -> $0.015
+                       = ~$0.034 per clip
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ from typing import Any, Callable
 
 TOKENS_PER_VIDEO_SECOND = 290
 PROMPT_TEXT_TOKENS = 2600
-PROMPT_USD_PER_TOKEN = 0.375e-6
-COMPLETION_USD_PER_TOKEN = 2.50e-6
+PROMPT_USD_PER_TOKEN = 0.50e-6
+COMPLETION_USD_PER_TOKEN = 3.00e-6
 TYPICAL_COMPLETION_TOKENS = 5000
 TEST_RUN_MAX_SECONDS = 600.0
 TEST_MAX_COST_DEFAULT = 0.40

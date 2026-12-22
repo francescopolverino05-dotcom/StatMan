@@ -3,14 +3,15 @@
 Backends:
 
 * ``VisionLLMTagger`` - OpenAI-compatible ``/chat/completions`` (OpenRouter).
-  Configured by ``TAGGER_API_URL``, ``TAGGER_API_KEY``, ``TAGGER_MODEL``.
+  Configured by ``TAGGER_API_URL``, ``TAGGER_API_KEY``, ``TAGGER_MODEL``
+  (default ``google/gemini-3-flash-preview``).
   ``TAGGER_INPUT`` = ``video`` (default: the whole clip as a base64 mp4
-  ``video_url`` part at the original resolution and frame rate; optional
-  ``TAGGER_VIDEO_HEIGHT`` / ``TAGGER_VIDEO_BITRATE`` / ``TAGGER_VIDEO_FPS``
-  re-encode only when set) or ``frames`` (legacy: ``TAGGER_FRAMES``
-  evenly spaced JPEGs, original width unless ``TAGGER_FRAME_WIDTH`` is set).
-  ``TAGGER_VIDEO_STRETCH`` defaults to off so the model sees the original
-  timeline.
+  ``video_url`` part). Default sampling is ``TAGGER_VIDEO_FPS`` = 2 at the
+  original resolution (never 480p). ``TAGGER_VIDEO_STRETCH`` defaults to on
+  so each sampled frame occupies one video second and Gemini actually sees
+  >= 2 fps. Optional ``TAGGER_VIDEO_HEIGHT`` / ``TAGGER_VIDEO_BITRATE``
+  re-encode only when set. ``frames`` is the legacy path: ``TAGGER_FRAMES``
+  evenly spaced JPEGs, original width unless ``TAGGER_FRAME_WIDTH`` is set.
   ``TAGGER_PROMPT`` = core (default: core event codes, real timestamps, 6x3
   zones with a coordinate confidence, shirt from the lineup or null) |
   analyst (previous default: all analyst codes, free x/y) | base | v2.
@@ -43,6 +44,11 @@ from statman.autotag.taxonomy import (
 )
 
 log = logging.getLogger("statman.autotag")
+
+DEFAULT_TAGGER_MODEL = "google/gemini-3-flash-preview"
+DEFAULT_VIDEO_FPS = 2.0
+MIN_VIDEO_FPS = 2.0
+FULL_RES_VIDEO_BITRATE = "2500k"
 
 
 class TaggerUnavailable(RuntimeError):
@@ -145,8 +151,9 @@ ANALYST_PROMPT = [
     "Codes: PASS, CROSS, SHOT, SAVE, TACKLE, INTERCEPT, AERIAL, DUEL, FOUL, CARD, CORNER, FK, THROW, GOALKICK, "
     "GK_PASS, CLEAR, RECOVERY, LOST, GAP.",
     "clock = the match clock (mm:ss) when the event happens: clip start clock + seconds into the clip.",
-    "team = home or away (use the team names and kit colours given). player / shirt only if you can actually read "
-    "them (or match a readable number to the lineup); otherwise null. Never guess names.",
+    "team = home or away (use the team names and kit colours given). Decide team ownership only by shirt/kit "
+    "colour. player / shirt only if you can actually read them (or match a readable number to the lineup); "
+    "otherwise null. Never guess names.",
     "outcome: PASS/CROSS/GK_PASS/THROW/GOALKICK/TACKLE/AERIAL/DUEL = success|fail; SHOT = on|off|blocked|goal|post; "
     "CARD = yellow|red; otherwise null.",
     "A misplaced pass (intercepted, out of play, to nobody) is outcome fail - always.",
@@ -156,7 +163,8 @@ ANALYST_PROMPT = [
     "AERIAL and DUEL: log one event per player involved (both teams), success for the winner, fail for the loser.",
     "Coordinates are 0-100 and always from the ACTING team's view: x=100 is the goal that team attacks, x=0 its own "
     "goal; y=0 its right touchline, y=100 its left touchline. Use the attacking direction given for this half to "
-    "convert what you see on screen. x1,y1 = where the action starts; x2,y2 = where it ends (pass/cross/shot/clear "
+    "convert what you see on screen. Home and away attack opposite goals: never log both teams attacking the same "
+    "goal. x1,y1 = where the action starts; x2,y2 = where it ends (pass/cross/shot/clear "
     "destination, or same as start for on-the-spot actions). null if you truly cannot place it.",
     "When the camera is off the ball (replay, close-up, crowd, broadcast graphic) leave that window empty "
     "rather than guessing. Do not tag replay action.",
@@ -197,13 +205,15 @@ CORE_PROMPT = [
     "when the referee shows it. CORNER = a corner kick taken from the arc.",
     "Do not log clearances, loose-ball recoveries, or aerial duels. Log a throw-in, free kick, corner, or "
     "goal kick once when it is taken.",
-    "team = home or away from the kit colours given. shirt = the shirt number ONLY when you can read it on the "
+    "team = home or away from the kit colours given. Decide team ownership only by shirt/kit colour, never by "
+    "which side of the pitch a player is standing on. shirt = the shirt number ONLY when you can read it on the "
     "video (use the lineup given to check it is a player on the pitch); otherwise null. Never guess a number.",
     "Location as coarse zones from the ACTING team's view: columns 1-6 along the pitch (1 = its own goal third "
     "nearest its goal, 6 = nearest the goal it attacks), channel R (its right touchline) / C (centre) / L (its "
     "left touchline): e.g. 4C, 6L. zone = where the action starts, end_zone = where the ball ends (passes, "
-    "crosses, shots) or null. Use the attacking direction given to convert what you see. null if you cannot "
-    "place it.",
+    "crosses, shots) or null. Use the attacking direction given to convert what you see. Home and away attack "
+    "opposite goals: never log both teams attacking the same goal (do not put every shot at x=91.67). null if "
+    "you cannot place it.",
     "coord_confidence 0-1 = how sure you are of the zones (low when the camera is tight or the pitch markings "
     "are not visible).",
     "If the camera is off the ball (replay, close-up, crowd, graphic) leave that window empty rather than "
@@ -258,12 +268,29 @@ def on_pitch_players(lineup_doc: dict[str, Any] | None, team: str, t0: float, t1
     return sorted(out, key=lambda p: int(p["shirt"]))
 
 
+def resolve_kits(context: dict[str, Any] | None) -> dict[str, str]:
+    """Kit colours from ``kits`` plus explicit ``home_kit`` / ``away_kit``."""
+
+    context = context or {}
+    kits: dict[str, str] = {}
+    raw = context.get("kits")
+    if isinstance(raw, dict):
+        for side in ("home", "away"):
+            if raw.get(side):
+                kits[side] = str(raw[side]).strip()
+    if context.get("home_kit"):
+        kits["home"] = str(context["home_kit"]).strip()
+    if context.get("away_kit"):
+        kits["away"] = str(context["away_kit"]).strip()
+    return {side: colour for side, colour in kits.items() if colour}
+
+
 def lineup_text(context: dict[str, Any], t0: float, t1: float) -> list[str]:
     """Lineup lines for the prompt: confirmed match-sheet players on the pitch in the window, else rosters."""
 
     lines: list[str] = []
     doc = context.get("lineup_doc")
-    kits = context.get("kits") if isinstance(context.get("kits"), dict) else {}
+    kits = resolve_kits(context)
     teams = context.get("teams") or {}
     for side in ("home", "away"):
         label = f"{side} ({teams.get(side) or side}" + (f", {kits[side]} kit" if kits.get(side) else "") + ")"
@@ -300,31 +327,51 @@ def clip_context_text(clip: Clip, context: dict[str, Any], *, scale: float | Non
     """Match context for one clip: teams, kits, lineups, attacking direction, clip start clock.
 
     ``scale`` (core prompt): the video is slowed down this many times; timestamps are video seconds.
+    Accepts ``home_kit``, ``away_kit``, ``kits``, ``home_attacks`` (``left``/``right``) and ``period``.
     """
 
     teams = context.get("teams") or {}
-    kits = context.get("kits") or {}
-    kit_text = kits if isinstance(kits, str) else ""
-    if not isinstance(kits, dict):
-        kits = {}
+    kits = resolve_kits(context)
+    kit_text = context.get("kits") if isinstance(context.get("kits"), str) else ""
+    period = context.get("period")
+    if period in (None, ""):
+        period = clip.period
+    home_name = teams.get("home") or context.get("home_team") or "home team"
+    away_name = teams.get("away") or context.get("away_team") or "away team"
     lines = [
-        f"Clip {clip.index}: {clip.duration:.0f} s of video, half {clip.period}. "
+        f"Clip {clip.index}: {clip.duration:.0f} s of video, half {period}. "
         f"Match clock at clip start = {_fmt_clock(clip.match_start)}; at clip end = "
         f"{_fmt_clock(clip.match_start + clip.duration)}.",
-        f"home = {teams.get('home') or 'home team'}" + (f" (kit: {kits['home']})" if kits.get("home") else "")
-        + f"; away = {teams.get('away') or 'away team'}" + (f" (kit: {kits['away']})" if kits.get("away") else "") + ".",
+        f"home = {home_name}" + (f" (kit: {kits['home']})" if kits.get("home") else "")
+        + f"; away = {away_name}" + (f" (kit: {kits['away']})" if kits.get("away") else "") + ".",
     ]
-    if kit_text:
-        lines.append(f"Kits: {kit_text}.")
+    if kits.get("home") or kits.get("away"):
+        home_kit = kits.get("home") or "the home kit"
+        away_kit = kits.get("away") or "the away kit"
+        lines.append(
+            f"Kit colours: home ({home_name}) wears {home_kit}; away ({away_name}) wears {away_kit}. "
+            "Decide team ownership only by shirt/kit colour. Never assign a team from pitch side alone."
+        )
+    elif kit_text:
+        lines.append(
+            f"Kits: {kit_text}. Decide team ownership only by shirt/kit colour. Never assign a team from pitch side alone."
+        )
+    else:
+        lines.append("Decide team ownership only by shirt/kit colour. Never assign a team from pitch side alone.")
     attacks = context.get("home_attacks")  # 'left'|'right' on screen for this clip's half
     if attacks:
         other = "left" if str(attacks).lower() == "right" else "right"
         lines.append(
-            f"In this half home attacks the goal on the {str(attacks).upper()} of the screen and away attacks the "
-            f"{other.upper()} goal."
+            f"In this half (period {period}) home attacks the goal on the {str(attacks).upper()} of the screen and "
+            f"away attacks the {other.upper()} goal. Home and away attack opposite goals: never log both teams "
+            "attacking the same goal. Coordinates are from the acting team's view, so x=100 is the goal that team "
+            "attacks, not a shared screen-side goal."
         )
     else:
-        lines.append("Attacking direction not given: work it out from the goalkeepers' positions and kick-offs.")
+        lines.append(
+            "Attacking direction not given: work it out from the goalkeepers' positions and kick-offs. "
+            "Home and away still attack opposite goals: never log both teams attacking the same goal."
+        )
     if scale is not None:
         total = clip.duration * scale
         if scale > 1:
@@ -421,7 +468,9 @@ class VisionLLMTagger:
     ) -> None:
         self.api_url = (api_url if api_url is not None else os.environ.get("TAGGER_API_URL", "")).strip()
         self.api_key = (api_key if api_key is not None else os.environ.get("TAGGER_API_KEY", "")).strip()
-        self.model = (model if model is not None else os.environ.get("TAGGER_MODEL", "")).strip()
+        env_model = (os.environ.get("TAGGER_MODEL") or "").strip()
+        chosen = model if model is not None else (env_model or DEFAULT_TAGGER_MODEL)
+        self.model = str(chosen).strip() or DEFAULT_TAGGER_MODEL
         self.frames = int(frames or os.environ.get("TAGGER_FRAMES") or 10)
         frame_width_raw = frame_width if frame_width is not None else os.environ.get("TAGGER_FRAME_WIDTH")
         self.frame_width = int(frame_width_raw) if frame_width_raw not in (None, "") else None
@@ -433,13 +482,16 @@ class VisionLLMTagger:
         bitrate_raw = video_bitrate if video_bitrate is not None else os.environ.get("TAGGER_VIDEO_BITRATE")
         self.video_bitrate = str(bitrate_raw).strip() if bitrate_raw not in (None, "") else None
         fps_raw = video_fps if video_fps is not None else os.environ.get("TAGGER_VIDEO_FPS")
-        self.video_fps = float(fps_raw) if fps_raw not in (None, "") else None
+        if fps_raw not in (None, ""):
+            self.video_fps = max(MIN_VIDEO_FPS, float(fps_raw))
+        else:
+            self.video_fps = DEFAULT_VIDEO_FPS
         try:
             self.max_tokens = int(os.environ.get("TAGGER_MAX_TOKENS") or 8000)
         except ValueError:
             self.max_tokens = 8000
         self.before_call: Any = None  # callable(kind, estimate) set by the job; raises JobStopped
-        self.video_stretch = (os.environ.get("TAGGER_VIDEO_STRETCH") or "off").strip().lower() not in {
+        self.video_stretch = (os.environ.get("TAGGER_VIDEO_STRETCH") or "on").strip().lower() not in {
             "off", "0", "false", "no"} if video_stretch is None else bool(video_stretch)
         try:
             self.extra_min_conf = float(os.environ.get("STATMAN_AT_EXTRA_MIN_CONF") or 0.85)
@@ -459,6 +511,28 @@ class VisionLLMTagger:
 
     def enabled(self) -> bool:
         return bool(self.api_url and self.model)
+
+    def _encode_bitrate(self) -> str | None:
+        """Keep 1080p readable when fps sampling re-encodes; never imply a 480p downscale."""
+        if self.video_bitrate:
+            return self.video_bitrate
+        if self.video_height is None and (self.video_fps is not None or self.video_stretch):
+            return FULL_RES_VIDEO_BITRATE
+        return None
+
+    def video_sampling_config(self) -> dict[str, Any]:
+        """Sampling used for a video-mode tag call. Tests inspect this; no HTTP."""
+        fps = float(self.video_fps or 0.0)
+        return {
+            "input_mode": self.input_mode,
+            "fps": fps,
+            "height": self.video_height,
+            "stretch": bool(self.video_stretch),
+            "bitrate": self._encode_bitrate(),
+            "downscale_480p": self.video_height == 480,
+            "original_resolution": self.video_height is None,
+            "frames_per_30s": int(round(fps * 30.0)),
+        }
 
     def endpoint(self) -> str:
         url = self.api_url.rstrip("/")
@@ -516,11 +590,23 @@ class VisionLLMTagger:
             f"home = {teams.get('home') or 'home team'}; away = {teams.get('away') or 'away team'}. "
             f"Report t_clip_seconds between 0 and {clip.duration:.1f}."
         )
-        if context.get("kits"):
-            intro += f" Kits: {context['kits']}."
+        kits = resolve_kits(context)
+        if kits:
+            intro += (
+                f" Kit colours: home wears {kits.get('home') or 'the home kit'}; "
+                f"away wears {kits.get('away') or 'the away kit'}. "
+                "Decide team ownership only by shirt/kit colour."
+            )
+        elif context.get("kits"):
+            intro += f" Kits: {context['kits']}. Decide team ownership only by shirt/kit colour."
         attacks = context.get("home_attacks")
         if attacks:
-            intro += f" home attacks the goal on the {str(attacks).upper()} of the image; away attacks the other goal."
+            intro += (
+                f" home attacks the goal on the {str(attacks).upper()} of the image; away attacks the other goal. "
+                "Never log both teams attacking the same goal."
+            )
+        if context.get("period") not in (None, ""):
+            intro += f" Period {context['period']}."
         if context.get("corrective"):
             intro += "\n" + str(context["corrective"])
         return intro
@@ -626,11 +712,13 @@ class VisionLLMTagger:
 
         if self.input_mode == "video":
             video = encode_for_model(
-                Path(clip.path), height=self.video_height, bitrate=self.video_bitrate, fps=self.video_fps,
+                Path(clip.path), height=self.video_height, bitrate=self._encode_bitrate(), fps=self.video_fps,
                 stretch=self.video_stretch,
             )
-            log.info("tagger clip %s: sending %.1f MB original-quality video (stretch=%s)", clip.index,
-                     len(video) / 1e6, self.video_stretch)
+            log.info(
+                "tagger clip %s: sending %.1f MB video sampled at %s fps (height=%s, stretch=%s)",
+                clip.index, len(video) / 1e6, self.video_fps, self.video_height or "original", self.video_stretch,
+            )
             return (lambda rf=None: self.build_video_request(video, context, clip, response_format=rf)), []
         frames = extract_frames(Path(clip.path), self.frames, clip.duration, width=self.frame_width)
         return (lambda rf=None: self.build_request(frames, context, clip, response_format=rf)), [t for t, _ in frames]
@@ -719,7 +807,7 @@ def _relook_goal(self: "VisionLLMTagger", video_path: str | Path, start: float, 
     if not self.enabled():
         raise TaggerUnavailable("Vision tagger disabled")
     scale = float(self.video_fps) if self.video_stretch and self.video_fps else 1.0
-    video = encode_for_model(Path(video_path), height=self.video_height, bitrate=self.video_bitrate,
+    video = encode_for_model(Path(video_path), height=self.video_height, bitrate=self._encode_bitrate(),
                              fps=self.video_fps, stretch=self.video_stretch, start=start, duration=duration)
     t0 = float(context.get("match_start") or 0.0)
     intro = [f"Goal re-look: {duration:.0f} s of real play" + (
@@ -872,7 +960,7 @@ def tagger_status() -> dict[str, Any]:
                 60.0, llm.video_fps or 1.0, llm.video_stretch,
                 completion_tokens=min(5000, llm.max_tokens or 5000),
             ),
-            "frames_seen_per_clip_second": llm.video_fps if llm.input_mode == "video" and llm.video_stretch
+            "frames_seen_per_clip_second": llm.video_fps if llm.input_mode == "video" and llm.video_fps
             else (1.0 if llm.input_mode == "video" else None),
             "frames_per_clip": llm.frames if llm.input_mode == "frames" else None,
             "response_format": llm.response_format,

@@ -14,7 +14,7 @@ from statman.autotag.merge import _flatten_clip_events
 from statman.autotag.quality import check_clip, parse_clip_output, retag_worthwhile
 from statman.autotag.stats import team_stats
 from statman.dedupe import clean_events
-from statman.exporters.oncesport_xml import export_oncesport_xml
+from statman.exporters.oncesport_xml import export_oncesport_pair, export_oncesport_xml
 
 
 def _map_clip_event(clip: Clip, event: Mapping[str, Any]) -> dict[str, Any]:
@@ -74,12 +74,20 @@ def process_clip_results(
     pitch: str | None = "percent",
     review_mode: bool = True,
     clip_overlap_seconds: float | None = None,
+    export_pair: bool = False,
 ) -> dict[str, Any]:
     """Merge clip events, clean them, then compute stats and Once Sport XML."""
 
     merged = _flatten_clip_events(clip_results)
     cleaned, report = clean_events(merged, clip_overlap_seconds=clip_overlap_seconds)
-    stats = team_stats(cleaned, team, review_mode=review_mode, pitch=pitch)
+    stats = team_stats(
+        cleaned,
+        team,
+        review_mode=review_mode,
+        pitch=pitch,
+        home_team=home_team,
+        away_team=away_team,
+    )
     xml = export_oncesport_xml(
         cleaned,
         video_path=video_path,
@@ -88,13 +96,23 @@ def process_clip_results(
         pitch=pitch,
         clip_overlap_seconds=clip_overlap_seconds,
     )
-    return {
+    result = {
         "merged": merged,
         "events": cleaned,
         "clean_report": report,
         "stats": stats,
         "xml": xml,
     }
+    if export_pair:
+        result["xml_pair"] = export_oncesport_pair(
+            cleaned,
+            video_path=video_path,
+            home_team=home_team,
+            away_team=away_team,
+            pitch=pitch,
+            clip_overlap_seconds=clip_overlap_seconds,
+        )
+    return result
 
 
 def run_clip_pipeline(
@@ -109,6 +127,7 @@ def run_clip_pipeline(
     pitch: str | None = "percent",
     review_mode: bool = True,
     clip_overlap_seconds: float | None = None,
+    export_pair: bool = False,
 ) -> dict[str, Any]:
     """Tag clips, merge, clean, then stats and Once Sport XML."""
 
@@ -122,6 +141,7 @@ def run_clip_pipeline(
         pitch=pitch,
         review_mode=review_mode,
         clip_overlap_seconds=clip_overlap_seconds,
+        export_pair=export_pair,
     )
     processed["clip_results"] = clip_results
     return processed

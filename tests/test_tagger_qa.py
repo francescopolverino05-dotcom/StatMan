@@ -61,8 +61,8 @@ def test_default_clip_commands_keep_original_quality_without_480p_downscale():
 
     tagger = VisionLLMTagger(api_url="", model="")
     assert tagger.video_height is None
-    assert tagger.video_fps is None
-    assert tagger.video_stretch is False
+    assert tagger.video_fps is not None and tagger.video_fps >= 2.0
+    assert tagger.video_stretch is True
     encode_src = inspect.getsource(encode_for_model)
     assert "height: int | None = None" in encode_src
     assert "scale=-2:480" not in encode_src

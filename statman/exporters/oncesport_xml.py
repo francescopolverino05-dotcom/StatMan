@@ -511,7 +511,23 @@ def parse_xml_time(value: str | None) -> float:
     return float(text)
 
 
-def _action_name(event: Mapping[str, Any], button: str) -> str:
+def _display_team(event: Mapping[str, Any], home_team: str, away_team: str) -> str:
+    """Resolve stored ``home`` / ``away`` labels to the actual club names."""
+    side = _side_of(event, home_team, away_team)
+    if side == "home":
+        return home_team
+    if side == "away":
+        return away_team
+    return _team_of(event)
+
+
+def _action_name(
+    event: Mapping[str, Any],
+    button: str,
+    *,
+    home_team: str = "Home",
+    away_team: str = "Away",
+) -> str:
     shirt = _shirt_of(event)
     player = _player_of(event)
     if shirt and player:
@@ -521,7 +537,7 @@ def _action_name(event: Mapping[str, Any], button: str) -> str:
     elif shirt:
         actor = f"({shirt})"
     else:
-        actor = _team_of(event) or "Team"
+        actor = _display_team(event, home_team, away_team) or "Team"
     return f"{actor} / {button}"
 
 
@@ -701,7 +717,7 @@ def _build_analysis(
             "action",
             {
                 "id": str(event.get("id") or uuid.uuid4()),
-                "actionName": _action_name(event, button),
+                "actionName": _action_name(event, button, home_team=home_team, away_team=away_team),
                 "actionType": panel,
                 "isBad": "True" if is_bad else "False",
                 "isFavorite": "False",

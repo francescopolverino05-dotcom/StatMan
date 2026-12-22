@@ -50,6 +50,62 @@ def _team_of(event: Mapping[str, Any]) -> str:
     return ""
 
 
+def _norm_team(value: Any) -> str:
+    return str(value or "").strip().lower()
+
+
+def canonical_team(
+    label: Any,
+    *,
+    home_team: str | None = None,
+    away_team: str | None = None,
+) -> str:
+    """Map ``home``/``away`` and club names onto a stable side key when possible."""
+
+    text = str(label or "").strip()
+    lowered = _norm_team(text)
+    if not lowered:
+        return ""
+    if lowered == "home" or (home_team and lowered == _norm_team(home_team)):
+        return "home"
+    if lowered == "away" or (away_team and lowered == _norm_team(away_team)):
+        return "away"
+    return text
+
+
+def _event_matches_query(
+    event: Mapping[str, Any],
+    team: str,
+    *,
+    home_team: str | None = None,
+    away_team: str | None = None,
+) -> bool:
+    event_team = _team_of(event)
+    if not event_team:
+        return False
+    query = canonical_team(team, home_team=home_team, away_team=away_team)
+    labelled = canonical_team(event_team, home_team=home_team, away_team=away_team)
+    if query and labelled and _norm_team(query) == _norm_team(labelled):
+        return True
+    return _norm_team(event_team) == _norm_team(team)
+
+
+def _with_canonical_teams(
+    events: list[Mapping[str, Any]],
+    *,
+    home_team: str | None = None,
+    away_team: str | None = None,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for event in events:
+        item = dict(event)
+        mapped = canonical_team(_team_of(event), home_team=home_team, away_team=away_team)
+        if mapped:
+            item["team"] = mapped
+        rows.append(item)
+    return rows
+
+
 def _pitch_of(events: list[Mapping[str, Any]]) -> str:
     for event in events:
         pitch = event.get("pitch")
@@ -103,18 +159,29 @@ def team_stats(
     confirmed_only: bool = True,
     review_mode: bool = False,
     pitch: str | None = None,
+    home_team: str | None = None,
+    away_team: str | None = None,
 ) -> dict[str, Any]:
     """Count one team's stats from autotag events using the shared definitions.
 
     Published stats use confirmed events only. Pass ``review_mode=True`` to
-    include unconfirmed events while reviewing.
+    include unconfirmed events while reviewing. ``home_team`` / ``away_team``
+    map club names onto events stored as ``home`` / ``away`` (case-insensitive).
     """
     use_confirmed_only = confirmed_only and not review_mode
     cleaned, _clean_report = clean_events(list(events))
     rows = [e for e in cleaned if (not use_confirmed_only) or _confirmed(e)]
     pitch_name = pitch or _pitch_of(rows)
-    team_rows = [e for e in rows if _team_of(e) == str(team)]
-    opp_rows = [e for e in rows if _team_of(e) and _team_of(e) != str(team)]
+    team_rows = [
+        e for e in rows if _event_matches_query(e, team, home_team=home_team, away_team=away_team)
+    ]
+    opp_rows = [
+        e
+        for e in rows
+        if _team_of(e) and not _event_matches_query(e, team, home_team=home_team, away_team=away_team)
+    ]
+    query_key = canonical_team(team, home_team=home_team, away_team=away_team) or str(team)
+    possession_rows = _with_canonical_teams(rows, home_team=home_team, away_team=away_team)
 
     passes = [e for e in team_rows if is_pass(event_code(e))]
     completed = sum(1 for e in passes if pass_completed(e))
@@ -171,7 +238,7 @@ def team_stats(
         "passes_attempted": len(passes),
         "passes_completed": completed,
         "pass_accuracy": pass_accuracy(completed, len(passes)),
-        "possession_pct": possession_from_events(rows, team),
+        "possession_pct": possession_from_events(possession_rows, query_key),
         "progressive_passes": prog_completed,
         "progressive_passes_completed": prog_completed,
         "progressive_passes_attempted": prog_attempted,
