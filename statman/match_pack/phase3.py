@@ -196,7 +196,7 @@ def merge_tracking_into_sheet(
     src["quality"] = "fact_plus_film_plus_tracking"
     note = (src.get("note") or "").rstrip()
     src["note"] = (
-        f"{note} Phase 3: shared on-ball event share filled possession and "
+        f"{note} Phase 3: shared ball-in-play possession time filled possession and "
         "home/away film-tag splits (approximate)."
     ).strip()
     out["source"] = src

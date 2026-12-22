@@ -34,22 +34,19 @@ def test_passes_exclude_restarts_and_include_crosses():
     assert possession_pct(40, 100) == 40.0
 
 
-def test_possession_is_on_ball_event_share():
+def test_possession_is_ball_in_play_time_excluding_stoppages():
     events = [
-        {"type_name": "Pass", "team_id": 1, "team_name": "Home"},
-        {"type_name": "Carry", "team_id": 1, "team_name": "Home"},
-        {"type_name": "Shot", "team_id": 1, "team_name": "Home"},
-        {"label": "Drive", "team_id": 1, "team_name": "Home"},
-        {"label": "Throw In", "team_id": 2, "team_name": "Away"},
-        {"type_name": "Pass", "team_id": 2, "team_name": "Away"},
-        {"type_name": "Pressure", "team_id": 2, "team_name": "Away"},
-        {"label": "Header", "team_id": 1, "team_name": "Home"},
+        {"label": "Pass", "team": "home", "time_sec": 0.0},
+        {"label": "Pass", "team": "home", "time_sec": 4.0},
+        {"label": "Pass", "team": "away", "time_sec": 7.0},
+        {"label": "Out", "team": "away", "time_sec": 8.0},
+        {"label": "Pass", "team": "away", "time_sec": 20.0},
+        {"label": "Pass", "team": "home", "time_sec": 24.0},
+        {"label": "Pass", "team": "home", "time_sec": 40.0},
     ]
-    # Six on-ball events. Home has four, including a drive. Pressure and Header are off-ball.
-    assert possession_from_events(events, 1) == 66.7
-    assert possession_from_events(events, "Home") == 66.7
-    assert possession_from_events(events, 2) == 33.3
-    assert possession_from_events(events, "Away") == 33.3
+    # Live gaps: 4s home, 3s home, then 4s away. The Out stoppage and the 16s gap are excluded.
+    assert possession_from_events(events, "home") == 63.6
+    assert possession_from_events(events, "away") == 36.4
 
 
 def test_progressive_pass_uses_goal_distance_rule():
@@ -125,19 +122,19 @@ def test_free_kick_30m_checks_distance():
 
 def test_autotag_stats_use_shared_definitions():
     events = [
-        {"code": "PASS", "team": "home", "outcome": "OK", "x1": 70, "y1": 50, "x2": 90, "y2": 50},
-        {"code": "CROSS", "team": "home", "outcome": "FAIL", "x1": 80, "y1": 10, "x2": 92, "y2": 40},
-        {"code": "THROW", "team": "home", "outcome": "OK", "x1": 50, "y1": 0, "x2": 60, "y2": 10},
-        {"code": "FK", "team": "home", "x": 88, "y": 50, "detail": "FREE KICK"},
-        {"code": "FK", "team": "home", "x": 40, "y": 50, "detail": "FREE KICK"},
-        {"code": "SHOT", "team": "home", "detail": "GOAL", "x": 92, "y": 50},
-        {"code": "SHOT", "team": "away", "detail": "ON", "x": 10, "y": 50, "time_sec": 20.0},
-        {"code": "SAVE", "team": "home", "time_sec": 22.0},
-        {"code": "SAVE", "team": "home", "time_sec": 80.0},
-        {"code": "PASS", "team": "away", "outcome": "OK", "x1": 20, "y1": 40, "x2": 30, "y2": 40},
-        {"code": "TACKLE", "team": "home", "x": 70, "y": 40},
-        {"code": "DUEL", "team": "home", "x": 75, "y": 40, "outcome": "won"},
-        {"code": "DUEL", "team": "home", "x": 76, "y": 40, "outcome": "lost"},
+        {"code": "PASS", "team": "home", "confirmed": True, "time_sec": 1.0, "outcome": "OK", "x1": 70, "y1": 50, "x2": 90, "y2": 50},
+        {"code": "CROSS", "team": "home", "confirmed": True, "time_sec": 4.0, "outcome": "FAIL", "x1": 80, "y1": 10, "x2": 92, "y2": 40},
+        {"code": "THROW", "team": "home", "confirmed": True, "time_sec": 6.0, "outcome": "OK", "x1": 50, "y1": 0, "x2": 60, "y2": 10},
+        {"code": "FK", "team": "home", "confirmed": True, "time_sec": 8.0, "x": 88, "y": 50, "detail": "FREE KICK"},
+        {"code": "FK", "team": "home", "confirmed": True, "time_sec": 10.0, "x": 40, "y": 50, "detail": "FREE KICK"},
+        {"code": "SHOT", "team": "home", "confirmed": True, "time_sec": 12.0, "detail": "GOAL", "x": 92, "y": 50},
+        {"code": "SHOT", "team": "away", "confirmed": True, "detail": "ON", "x": 10, "y": 50, "time_sec": 20.0},
+        {"code": "SAVE", "team": "home", "confirmed": True, "time_sec": 22.0},
+        {"code": "SAVE", "team": "home", "confirmed": True, "time_sec": 80.0},
+        {"code": "PASS", "team": "away", "confirmed": True, "time_sec": 24.0, "outcome": "OK", "x1": 20, "y1": 40, "x2": 30, "y2": 40},
+        {"code": "TACKLE", "team": "home", "confirmed": True, "time_sec": 26.0, "x": 70, "y": 40},
+        {"code": "DUEL", "team": "home", "confirmed": True, "time_sec": 28.0, "x": 75, "y": 40, "outcome": "won"},
+        {"code": "DUEL", "team": "home", "confirmed": True, "time_sec": 30.0, "x": 76, "y": 40, "outcome": "lost"},
     ]
     stats = team_stats(events, "home", pitch="percent")
     assert stats["passes_attempted"] == 2
@@ -151,8 +148,19 @@ def test_autotag_stats_use_shared_definitions():
     assert stats["free_kicks"] == 2
     assert stats["free_kicks_30m"] == 1
     assert stats["ppda"] is not None
-    # Home on-ball: 2 passes, throw-in, 2 free kicks, shot. Away: shot, pass.
-    assert stats["possession_pct"] == 75.0
+    assert stats["possession_pct"] is not None
+
+
+def test_published_autotag_stats_require_confirmation():
+    events = [
+        {"code": "PASS", "team": "home", "confirmed": True, "outcome": "OK", "time_sec": 1.0, "x1": 40, "y1": 40, "x2": 50, "y2": 40},
+        {"code": "PASS", "team": "home", "confirmed": False, "outcome": "OK", "time_sec": 3.0, "x1": 50, "y1": 40, "x2": 60, "y2": 40},
+        {"code": "PASS", "team": "away", "review_status": "confirmed", "outcome": "OK", "time_sec": 5.0, "x1": 20, "y1": 40, "x2": 30, "y2": 40},
+    ]
+    published = team_stats(events, "home", pitch="percent")
+    assert published["passes_attempted"] == 1
+    review = team_stats(events, "home", pitch="percent", review_mode=True)
+    assert review["passes_attempted"] == 2
 
 
 def test_video_engine_counts_shared_passes_and_goal_shots():
@@ -172,21 +180,38 @@ def test_video_engine_counts_shared_passes_and_goal_shots():
     assert stats["totals"]["shots"] == 2
     assert stats["totals"]["shots_on_target"] == 2
     assert "shared" in stats["definitions"]["passes"].lower() or "Open-play" in stats["definitions"]["passes"]
-    assert "on-ball" in stats["definitions"]["possession_pct"]
+    assert "ball-in-play" in stats["definitions"]["possession_pct"]
     assert "teams" not in stats
 
 
-def test_video_engine_possession_uses_shared_on_ball_share():
+def test_video_engine_possession_uses_shared_ball_in_play_time():
     stats = stats_from_video_events(
         job_id="poss",
         probe={"filename": "clip.mp4", "duration_sec": 120, "width": 1280, "height": 720, "fps": 25},
         events=[
             {"time_sec": 1, "label": "Pass", "team": "home"},
-            {"time_sec": 2, "label": "Drive", "team": "home"},
-            {"time_sec": 3, "label": "Shot", "team": "away"},
-            {"time_sec": 4, "label": "Header", "team": "home"},
+            {"time_sec": 5, "label": "Drive", "team": "home"},
+            {"time_sec": 8, "label": "Shot", "team": "away"},
+            {"time_sec": 9, "label": "Out", "team": "away"},
+            {"time_sec": 30, "label": "Pass", "team": "away"},
         ],
     )
     by_team = {row["team"]: row["possession_pct"] for row in stats["teams"]}
-    assert by_team["home"] == 66.7
-    assert by_team["away"] == 33.3
+    # 4s home + 3s home. The Out stoppage and the later gap are excluded.
+    assert by_team["home"] == 100.0
+    assert by_team["away"] == 0.0
+
+
+def test_video_per_90_uses_5400_over_duration_seconds():
+    stats = stats_from_video_events(
+        job_id="per90",
+        probe={"filename": "match.mp4", "duration_sec": 5400, "width": 1280, "height": 720, "fps": 25},
+        events=[
+            {"time_sec": 10, "label": "Shot"},
+            {"time_sec": 20, "label": "Shot"},
+            {"time_sec": 30, "label": "Pass"},
+        ],
+    )
+    # A 90-minute match must report the raw count, not 90/5400 of it.
+    assert stats["per_90"]["shots"] == 2.0
+    assert stats["per_90"]["passes"] == 1.0

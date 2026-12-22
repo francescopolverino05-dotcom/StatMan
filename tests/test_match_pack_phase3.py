@@ -70,18 +70,17 @@ def test_merge_tracking_fills_possession_and_shots(pack_root):
     }
     events = [
         {"label": "Pass", "team": "home", "time_sec": 1},
-        {"label": "Drive", "team": "home", "time_sec": 2},
-        {"label": "Throw In", "team": "home", "time_sec": 3},
-        {"label": "Pass", "team": "away", "time_sec": 4},
-        {"label": "Shot", "team": "away", "time_sec": 5},
-        {"label": "Header", "team": "home", "time_sec": 6},
+        {"label": "Drive", "team": "home", "time_sec": 5},
+        {"label": "Pass", "team": "away", "time_sec": 8},
+        {"label": "Out", "team": "away", "time_sec": 9},
+        {"label": "Shot", "team": "away", "time_sec": 30},
     ]
     merged = merge_tracking_into_sheet(sheet, tracking, splits, events=events)
     home, away = merged["teams"]
-    # Shared possession: 3 home on-ball / 5 on-ball. Header is off-ball.
+    # Ball-in-play gaps: 4s home + 3s home. Stoppage and the long gap are excluded.
     # Kit-cluster 58/42 stays on the tracking payload only.
-    assert home["possession_pct"] == 60.0
-    assert away["possession_pct"] == 40.0
+    assert home["possession_pct"] == 100.0
+    assert away["possession_pct"] == 0.0
     # Shots stay blank on the catalog board — film tags are not real shot counts.
     assert home["shots"] is None
     assert away["shots"] is None

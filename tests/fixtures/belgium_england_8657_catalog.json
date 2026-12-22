@@ -1,5 +1,5 @@
 {
-  "catalog_version": "statsbomb-sheet-v3",
+  "catalog_version": "statsbomb-sheet-v4",
   "game_id": 8657,
   "goalkeepers": [
     {
@@ -65,7 +65,7 @@
       "pass_accuracy": 85.9,
       "passes_attempted": 481,
       "passes_completed": 413,
-      "possession_pct": 42.2,
+      "possession_pct": 43.1,
       "ppda": 30.875,
       "progressive_passes_attempted": 58,
       "progressive_passes_completed": 32,
@@ -132,7 +132,7 @@
       "pass_accuracy": 90.6,
       "passes_attempted": 659,
       "passes_completed": 597,
-      "possession_pct": 57.8,
+      "possession_pct": 56.9,
       "ppda": 9.742,
       "progressive_passes_attempted": 61,
       "progressive_passes_completed": 24,

@@ -154,8 +154,8 @@ def test_ratio():
     assert FIELD_LENGTH == 105.0
 
 
-def test_possession_uses_shared_on_ball_share_not_chain_duration():
-    # Team 2's chain lasts far longer, but team 1 has more on-ball events.
+def test_possession_keeps_statsbomb_chain_duration():
+    # Team 1 has more on-ball events, but team 2's chain lasts longer.
     events = pd.DataFrame(
         [
             {
@@ -210,5 +210,6 @@ def test_possession_uses_shared_on_ball_share_not_chain_duration():
             },
         ]
     )
-    assert _possession_pct(events, 1) == 75.0
-    assert _possession_pct(events, 2) == 25.0
+    # Chain 1 lasts 3s, chain 2 lasts 36s. Duration share, not event share.
+    assert _possession_pct(events, 1) == 7.7
+    assert _possession_pct(events, 2) == 92.3

@@ -29,14 +29,15 @@ from statman.definitions import (
 
 
 def _confirmed(event: Mapping[str, Any]) -> bool:
-    status = str(event.get("status") or event.get("qa") or "").strip().lower()
-    if event.get("confirmed") is True:
-        return True
-    if status in {"confirmed", "ok", "accepted"}:
-        return True
+    """Published stats count confirmed, corrected, and auto-accepted events only."""
     if event.get("confirmed") is False:
         return False
-    return status not in {"rejected", "qa_failed", "failed"}
+    if event.get("confirmed") is True:
+        return True
+    status = str(
+        event.get("review_status") or event.get("status") or event.get("qa") or ""
+    ).strip().lower()
+    return status in {"confirmed", "corrected", "auto", "ok", "accepted"}
 
 
 def _team_of(event: Mapping[str, Any]) -> str:
@@ -98,11 +99,17 @@ def team_stats(
     events: list[Mapping[str, Any]],
     team: str,
     *,
-    confirmed_only: bool = False,
+    confirmed_only: bool = True,
+    review_mode: bool = False,
     pitch: str | None = None,
 ) -> dict[str, Any]:
-    """Count one team's stats from autotag events using the shared definitions."""
-    rows = [e for e in events if (not confirmed_only) or _confirmed(e)]
+    """Count one team's stats from autotag events using the shared definitions.
+
+    Published stats use confirmed events only. Pass ``review_mode=True`` to
+    include unconfirmed events while reviewing.
+    """
+    use_confirmed_only = confirmed_only and not review_mode
+    rows = [e for e in events if (not use_confirmed_only) or _confirmed(e)]
     pitch_name = pitch or _pitch_of(rows)
     team_rows = [e for e in rows if _team_of(e) == str(team)]
     opp_rows = [e for e in rows if _team_of(e) and _team_of(e) != str(team)]

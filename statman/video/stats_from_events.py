@@ -61,7 +61,7 @@ def stats_from_video_events(
                 team_names.append(name)
             break
     duration = float(probe.get("duration_sec") or 0.0)
-    per90 = (90.0 / duration) if duration > 1 else None
+    per90 = (5400.0 / duration) if duration > 1 else None
     backends = {e.get("detector") for e in events if e.get("detector")}
     if detector and detector.get("backend"):
         backends.add(detector["backend"])

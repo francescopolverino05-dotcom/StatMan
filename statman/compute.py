@@ -14,7 +14,6 @@ from statman.definitions import (
     PPDA_DEF_MIN_X,
     PPDA_OPP_PASS_MAX_X,
     is_progressive_pass,
-    possession_from_events,
     shot_xg,
 )
 from statman.event_metrics import team_event_catalog
@@ -28,11 +27,11 @@ PENALTY_BOX_X = FIELD_LENGTH - 16.5
 PPDA_OWN_ZONE_X = PPDA_OPP_PASS_MAX_X * FIELD_LENGTH
 
 # Bump when locked catalog definitions or counting rules change.
-CATALOG_VERSION = "statsbomb-sheet-v3"
+CATALOG_VERSION = "statsbomb-sheet-v4"
 
 CATALOG_DEFINITIONS: dict[str, str] = {
     "goals": "Shot events with outcome Goal (StatsBomb).",
-    "possession_pct": DEFINITION_TEXT["possession_pct"],
+    "possession_pct": "Share of StatsBomb possession-chain duration by team (full match).",
     "fouls_committed": "StatsBomb Foul Committed events.",
     "fouls_won": "StatsBomb Foul Won events.",
     "yellow_cards": "Yellow cards on Foul Committed or Bad Behaviour.",
@@ -545,10 +544,50 @@ def _ppda(
 
 
 def _possession_pct(events: pd.DataFrame, team_id: int) -> float | None:
-    """Shared possession: on-ball event share."""
-    if events is None or events.empty:
+    """Duration share of StatsBomb possession chains."""
+    if events.empty or "possession" not in events.columns or "possession_team_id" not in events.columns:
         return None
-    return possession_from_events(events.to_dict("records"), team_id)
+
+    df = events.sort_values(["period_id", "timestamp", "index"]).copy()
+    # Build seconds from period + timestamp
+    df["t"] = df.apply(_event_seconds, axis=1)
+    durations: dict[int, float] = {}
+    for _, chain in df.groupby(["period_id", "possession"], sort=False):
+        tid = chain["possession_team_id"].dropna()
+        if tid.empty:
+            continue
+        owner = int(tid.iloc[0])
+        start = float(chain["t"].iloc[0])
+        end = float(chain["t"].iloc[-1])
+        # Cap chain length; if only one event, give a small epsilon
+        dur = max(end - start, 0.5)
+        durations[owner] = durations.get(owner, 0.0) + dur
+
+    total = sum(durations.values())
+    if total <= 0:
+        return None
+    return round(100.0 * durations.get(team_id, 0.0) / total, 1)
+
+
+def _event_seconds(row: pd.Series) -> float:
+    period = int(row["period_id"]) if pd.notna(row.get("period_id")) else 1
+    base = (period - 1) * 45 * 60
+    ts = row.get("timestamp")
+    if pd.isna(ts):
+        return float(base)
+    if hasattr(ts, "total_seconds"):
+        return float(base + ts.total_seconds())
+    # "HH:MM:SS.mmm" or pandas Timedelta string
+    try:
+        parts = str(ts).split(":")
+        if len(parts) == 3:
+            h, m, s = parts
+            return float(base + int(h) * 3600 + int(m) * 60 + float(s))
+    except (TypeError, ValueError):
+        pass
+    if "time_seconds" in row and pd.notna(row["time_seconds"]):
+        return float(base + row["time_seconds"])
+    return float(base)
 
 
 def _sum_xg(events: pd.DataFrame) -> float:

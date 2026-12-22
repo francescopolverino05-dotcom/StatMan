@@ -26,6 +26,20 @@ PPDA_DEF_MIN_X = 0.40
 
 SAVE_LOOKBACK_SEC = 4.0
 FREE_KICK_ZONE_M = 30.0
+BALL_IN_PLAY_MAX_GAP_SEC = 10.0
+
+STOPPAGE_CODES = frozenset(
+    {
+        "OUT",
+        "FOUL",
+        "OFFSIDE",
+        "STOPPAGE",
+        "HALF END",
+        "HALF_END",
+        "HALF START",
+        "HALF_START",
+    }
+)
 
 PENALTY_XG = 0.76
 HEADER_XG_FACTOR = 0.6
@@ -99,8 +113,9 @@ DEFINITION_TEXT: dict[str, str] = {
     ),
     "pass_accuracy": "Completed open-play passes / attempted open-play passes × 100.",
     "possession_pct": (
-        "Team on-ball events / all on-ball events × 100. On-ball events are "
-        "open-play passes, restarts, shots, carries, dribbles, and drives."
+        "Team share of ball-in-play time. Time is the gap between consecutive "
+        "live events, attributed to the team of the earlier event. A gap counts "
+        "only when it is greater than 0 and at most 10 seconds. Stoppages are excluded."
     ),
     "progressive_passes": (
         "A pass whose distance to goal shrinks by at least 10 m and whose end "
@@ -237,10 +252,10 @@ def pass_accuracy(completed: int, attempted: int) -> float | None:
     return round(100.0 * float(completed) / float(attempted), 1)
 
 
-def possession_pct(team_on_ball: float, total_on_ball: float) -> float | None:
-    if total_on_ball <= 0:
+def possession_pct(team_time: float, total_time: float) -> float | None:
+    if total_time <= 0:
         return None
-    return round(100.0 * float(team_on_ball) / float(total_on_ball), 1)
+    return round(100.0 * float(team_time) / float(total_time), 1)
 
 
 def _event_matches_team(event: Mapping[str, Any], team: Any) -> bool:
@@ -257,14 +272,74 @@ def _event_matches_team(event: Mapping[str, Any], team: Any) -> bool:
     return False
 
 
+def event_time_sec(event: Mapping[str, Any] | None) -> float | None:
+    """Match clock in seconds, when the event carries one."""
+    if not event:
+        return None
+    for key in ("time_sec", "t_match_seconds", "time_seconds", "t"):
+        value = event.get(key)
+        if value is None or value == "":
+            continue
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            continue
+    minute = event.get("minute")
+    second = event.get("second")
+    if minute is not None and second is not None:
+        try:
+            period = int(event.get("period_id") or event.get("period") or 1)
+            return float((period - 1) * 45 * 60 + int(minute) * 60 + float(second))
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def is_stoppage(event: Mapping[str, Any] | None) -> bool:
+    if not event:
+        return False
+    code = event_code(event)
+    if bool(_code_keys(code) & STOPPAGE_CODES) or normalize_code(code) in STOPPAGE_CODES:
+        return True
+    detail = normalize_code(event.get("detail"))
+    return "STOPPAGE" in detail or detail in STOPPAGE_CODES
+
+
+def _event_has_team(event: Mapping[str, Any]) -> bool:
+    for key in ("team", "team_name", "side", "team_id"):
+        value = event.get(key)
+        if value is None:
+            continue
+        if str(value) not in {"", "nan", "None"}:
+            return True
+    return False
+
+
 def possession_from_events(
     events: Sequence[Mapping[str, Any]],
     team: Any,
 ) -> float | None:
-    """Shared possession: this team's on-ball events over every on-ball event."""
-    on_ball = [event for event in events if event_is_on_ball(event)]
-    team_n = sum(1 for event in on_ball if _event_matches_team(event, team))
-    return possession_pct(team_n, len(on_ball))
+    """Shared possession: ball-in-play time between consecutive live events."""
+    live: list[tuple[float, Mapping[str, Any]]] = []
+    for event in events:
+        if is_stoppage(event) or not _event_has_team(event):
+            continue
+        when = event_time_sec(event)
+        if when is None:
+            continue
+        live.append((when, event))
+    live.sort(key=lambda item: item[0])
+
+    team_time = 0.0
+    total_time = 0.0
+    for (start, earlier), (end, _later) in zip(live, live[1:]):
+        gap = end - start
+        if gap <= 0 or gap > BALL_IN_PLAY_MAX_GAP_SEC:
+            continue
+        total_time += gap
+        if _event_matches_team(earlier, team):
+            team_time += gap
+    return possession_pct(team_time, total_time)
 
 
 def pitch_scale(pitch: str) -> tuple[float, float, float, float]:
