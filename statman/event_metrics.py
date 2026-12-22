@@ -10,6 +10,8 @@ from typing import Any
 
 import pandas as pd
 
+from statman.definitions import is_progressive_pass, shot_is_on_target
+
 # StatsBomb open-data pitch
 SB_LENGTH = 120.0
 SB_WIDTH = 80.0
@@ -291,8 +293,7 @@ def _shot_stats(shot_rows: pd.DataFrame) -> dict[str, Any]:
         body = _name(shot.get("body_part"))
         if outcome == "Goal":
             goals += 1
-            on_target += 1
-        elif outcome == "Saved" or outcome == "Saved to Post":
+        if shot_is_on_target(outcome=outcome, detail=outcome, code="SHOT"):
             on_target += 1
         elif outcome == "Blocked":
             blocked += 1
@@ -369,18 +370,18 @@ def _into_zone(events: pd.DataFrame, *, zone: str) -> dict[str, int]:
 
 
 def _progressive_open_passes(events: pd.DataFrame) -> tuple[int, int]:
-    """FBref-style progressive on StatsBomb coords (scaled to 120-length pitch).
+    """Shared progressive-pass rule on StatsBomb coordinates.
 
-    ≥10 yards toward goal (~10 SB units) or into the box; exclude own 40%.
+    Goal distance shrinks by at least 10 m and end distance is at most 0.75 of
+    start distance. Throw-ins, free kicks, and corners are excluded.
     """
     completed = attempted = 0
-    own_40 = 0.4 * SB_LENGTH
-    prog_yards = 10.0
     for _, row in events.iterrows():
         if row.get("type_name") != "Pass":
             continue
         p = _pass_block(row)
-        if _name(p.get("type")) in _SET_PIECE_PASS_TYPES:
+        pass_type = _name(p.get("type")) or "Pass"
+        if pass_type in _SET_PIECE_PASS_TYPES:
             continue
         start = row.get("location")
         end = p.get("end_location")
@@ -388,13 +389,14 @@ def _progressive_open_passes(events: pd.DataFrame) -> tuple[int, int]:
             continue
         if len(start) < 2 or len(end) < 2:
             continue
-        sx, ex = float(start[0]), float(end[0])
-        ey = float(end[1])
-        if sx < own_40:
-            continue
-        advance = ex - sx
-        into_box = _in_box(ex, ey)
-        if advance < prog_yards and not into_box:
+        if not is_progressive_pass(
+            float(start[0]),
+            float(start[1]),
+            float(end[0]),
+            float(end[1]),
+            code=pass_type,
+            pitch="statsbomb",
+        ):
             continue
         attempted += 1
         if _pass_complete(p):

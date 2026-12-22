@@ -1,5 +1,5 @@
 {
-  "catalog_version": "statsbomb-sheet-v1",
+  "catalog_version": "statsbomb-sheet-v4",
   "game_id": 8657,
   "goalkeepers": [
     {
@@ -66,9 +66,9 @@
       "passes_attempted": 481,
       "passes_completed": 413,
       "possession_pct": 43.1,
-      "ppda": 39.538,
-      "progressive_passes_attempted": 93,
-      "progressive_passes_completed": 68,
+      "ppda": 30.875,
+      "progressive_passes_attempted": 58,
+      "progressive_passes_completed": 32,
       "recoveries": 39,
       "red_cards": 0,
       "save_pct": 100.0,
@@ -84,7 +84,7 @@
       "through_balls_completed": 0,
       "through_balls_total": 0,
       "throw_ins": 8,
-      "xg": 1.321,
+      "xg": 1.322,
       "yellow_cards": 1
     },
     "England": {
@@ -133,9 +133,9 @@
       "passes_attempted": 659,
       "passes_completed": 597,
       "possession_pct": 56.9,
-      "ppda": 11.519,
-      "progressive_passes_attempted": 124,
-      "progressive_passes_completed": 90,
+      "ppda": 9.742,
+      "progressive_passes_attempted": 61,
+      "progressive_passes_completed": 24,
       "recoveries": 34,
       "red_cards": 0,
       "save_pct": 50.0,
@@ -151,7 +151,7 @@
       "through_balls_completed": 0,
       "through_balls_total": 0,
       "throw_ins": 10,
-      "xg": 1.335,
+      "xg": 1.338,
       "yellow_cards": 2
     }
   }
