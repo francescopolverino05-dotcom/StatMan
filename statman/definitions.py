@@ -99,8 +99,8 @@ DEFINITION_TEXT: dict[str, str] = {
     ),
     "pass_accuracy": "Completed open-play passes / attempted open-play passes × 100.",
     "possession_pct": (
-        "Share of on-ball events (open-play passes, restarts, shots, carries). "
-        "When possession-chain durations are present, possession is the duration share."
+        "Team on-ball events / all on-ball events × 100. On-ball events are "
+        "open-play passes, restarts, shots, carries, dribbles, and drives."
     ),
     "progressive_passes": (
         "A pass whose distance to goal shrinks by at least 10 m and whose end "
@@ -152,8 +152,15 @@ def event_code(event: Mapping[str, Any] | None) -> str:
     if not event:
         return ""
     for key in ("code", "event_code", "label", "type", "type_name"):
-        if event.get(key):
-            return normalize_code(event.get(key))
+        value = event.get(key)
+        if value is None or value == "":
+            continue
+        if isinstance(value, dict):
+            name = value.get("name")
+            if name:
+                return normalize_code(name)
+            continue
+        return normalize_code(value)
     return ""
 
 
@@ -172,6 +179,16 @@ def is_shot(code: Any) -> bool:
 
 def is_on_ball(code: Any) -> bool:
     return bool(_code_keys(code) & ON_BALL_CODES) or is_pass(code) or is_restart(code) or is_shot(code)
+
+
+def event_is_on_ball(event: Mapping[str, Any] | None) -> bool:
+    """True for an on-ball event from autotag, film, or StatsBomb."""
+    if not event:
+        return False
+    if is_on_ball(event_code(event)):
+        return True
+    # StatsBomb names that are not already in the shared code sets.
+    return normalize_code(event.get("type_name")) in {"PASS", "SHOT", "CARRY", "DRIBBLE"}
 
 
 def is_progressive_excluded(code: Any) -> bool:
@@ -224,6 +241,30 @@ def possession_pct(team_on_ball: float, total_on_ball: float) -> float | None:
     if total_on_ball <= 0:
         return None
     return round(100.0 * float(team_on_ball) / float(total_on_ball), 1)
+
+
+def _event_matches_team(event: Mapping[str, Any], team: Any) -> bool:
+    team_key = str(team)
+    for key in ("team", "team_name", "side", "team_id"):
+        value = event.get(key)
+        if value is None:
+            continue
+        text = str(value)
+        if text in {"", "nan", "None"}:
+            continue
+        if text == team_key:
+            return True
+    return False
+
+
+def possession_from_events(
+    events: Sequence[Mapping[str, Any]],
+    team: Any,
+) -> float | None:
+    """Shared possession: this team's on-ball events over every on-ball event."""
+    on_ball = [event for event in events if event_is_on_ball(event)]
+    team_n = sum(1 for event in on_ball if _event_matches_team(event, team))
+    return possession_pct(team_n, len(on_ball))
 
 
 def pitch_scale(pitch: str) -> tuple[float, float, float, float]:

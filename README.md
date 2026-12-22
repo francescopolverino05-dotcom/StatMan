@@ -55,7 +55,7 @@ Railway, Dockerfile builder, branch `phase2-autotag`, healthcheck `/api/health`.
 
 The earlier video tagging / auto-tagger / match-pack code was removed from the deployed `phase2-autotag` tip; this branch keeps the shared stat definitions and the engines those definitions cover.
 
-Definitions ship on every `/api/matches/{id}/stats` response (`catalog_version`, currently `statsbomb-sheet-v2`). Shared counting rules live in `statman/definitions.py`. Through-balls stay `0` when the feed omits `through_ball` (common on open data). Belgium–England (`8657`) is pinned as a regression fixture under `tests/fixtures/`.
+Definitions ship on every `/api/matches/{id}/stats` response (`catalog_version`, currently `statsbomb-sheet-v3`). Shared counting rules live in `statman/definitions.py`. Possession is each team's share of on-ball events. Through-balls stay `0` when the feed omits `through_ball` (common on open data). Belgium–England (`8657`) is pinned as a regression fixture under `tests/fixtures/`.
 
 **Import:** StatsBomb JSON is the recommended provider path. Opta F24 is accepted but only partially fills the catalog.
 

@@ -7,6 +7,7 @@ import pandas as pd
 from statman.compute import (
     FIELD_LENGTH,
     PPDA_OWN_ZONE_X,
+    _possession_pct,
     _ppda,
     _progressive_passes,
     _ratio,
@@ -151,3 +152,63 @@ def test_ratio():
     assert _ratio(3, 4) == 75.0
     assert _ratio(0, 0) is None
     assert FIELD_LENGTH == 105.0
+
+
+def test_possession_uses_shared_on_ball_share_not_chain_duration():
+    # Team 2's chain lasts far longer, but team 1 has more on-ball events.
+    events = pd.DataFrame(
+        [
+            {
+                "type_name": "Pass",
+                "team_id": 1,
+                "team_name": "Home",
+                "possession": 1,
+                "possession_team_id": 1,
+                "period_id": 1,
+                "timestamp": pd.Timedelta(seconds=0),
+                "index": 1,
+            },
+            {
+                "type_name": "Carry",
+                "team_id": 1,
+                "team_name": "Home",
+                "possession": 1,
+                "possession_team_id": 1,
+                "period_id": 1,
+                "timestamp": pd.Timedelta(seconds=2),
+                "index": 2,
+            },
+            {
+                "type_name": "Shot",
+                "team_id": 1,
+                "team_name": "Home",
+                "possession": 1,
+                "possession_team_id": 1,
+                "period_id": 1,
+                "timestamp": pd.Timedelta(seconds=3),
+                "index": 3,
+            },
+            {
+                "type_name": "Pass",
+                "team_id": 2,
+                "team_name": "Away",
+                "possession": 2,
+                "possession_team_id": 2,
+                "period_id": 1,
+                "timestamp": pd.Timedelta(seconds=4),
+                "index": 4,
+            },
+            {
+                "type_name": "Pressure",
+                "team_id": 2,
+                "team_name": "Away",
+                "possession": 2,
+                "possession_team_id": 2,
+                "period_id": 1,
+                "timestamp": pd.Timedelta(seconds=40),
+                "index": 5,
+            },
+        ]
+    )
+    assert _possession_pct(events, 1) == 75.0
+    assert _possession_pct(events, 2) == 25.0

@@ -11,6 +11,7 @@ from statman.definitions import (
     is_pass,
     is_restart,
     is_shot,
+    possession_from_events,
     shot_is_on_target,
 )
 
@@ -49,7 +50,16 @@ def stats_from_video_events(
     outs = counts["Out"]
     goals = counts["Goal"]
 
-    # Video pipeline does not identify teams or true possession chains.
+    team_names = []
+    for event in events:
+        for key in ("team", "team_name", "side", "team_id"):
+            value = event.get(key)
+            if value is None or str(value) in {"", "nan"}:
+                continue
+            name = str(value)
+            if name not in team_names:
+                team_names.append(name)
+            break
     duration = float(probe.get("duration_sec") or 0.0)
     per90 = (90.0 / duration) if duration > 1 else None
     backends = {e.get("detector") for e in events if e.get("detector")}
@@ -62,7 +72,7 @@ def stats_from_video_events(
             return None
         return round(n * per90, 2)
 
-    return {
+    payload = {
         "source": {
             "provider": "uploaded-video",
             "quality": "film_tags",
@@ -101,6 +111,7 @@ def stats_from_video_events(
             "headers": "Header tags (ball-action class — not aerial duels won/lost).",
             "drives": "Drive tags (ball progression moments in the film).",
             "blocks": "Ball Player Block tags.",
+            "possession_pct": DEFINITION_TEXT["possession_pct"],
         },
         "match": {
             "job_id": job_id,
@@ -159,3 +170,12 @@ def stats_from_video_events(
         },
         "timeline": events[:500],
     }
+    if team_names:
+        payload["teams"] = [
+            {
+                "team": name,
+                "possession_pct": possession_from_events(events, name),
+            }
+            for name in team_names
+        ]
+    return payload

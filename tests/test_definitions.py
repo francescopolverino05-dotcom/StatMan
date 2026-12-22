@@ -12,6 +12,7 @@ from statman.definitions import (
     is_progressive_pass,
     is_restart,
     pass_accuracy,
+    possession_from_events,
     possession_pct,
     ppda_from_events,
     shot_is_on_target,
@@ -31,6 +32,24 @@ def test_passes_exclude_restarts_and_include_crosses():
     assert not is_pass("FK")
     assert pass_accuracy(8, 10) == 80.0
     assert possession_pct(40, 100) == 40.0
+
+
+def test_possession_is_on_ball_event_share():
+    events = [
+        {"type_name": "Pass", "team_id": 1, "team_name": "Home"},
+        {"type_name": "Carry", "team_id": 1, "team_name": "Home"},
+        {"type_name": "Shot", "team_id": 1, "team_name": "Home"},
+        {"label": "Drive", "team_id": 1, "team_name": "Home"},
+        {"label": "Throw In", "team_id": 2, "team_name": "Away"},
+        {"type_name": "Pass", "team_id": 2, "team_name": "Away"},
+        {"type_name": "Pressure", "team_id": 2, "team_name": "Away"},
+        {"label": "Header", "team_id": 1, "team_name": "Home"},
+    ]
+    # Six on-ball events. Home has four, including a drive. Pressure and Header are off-ball.
+    assert possession_from_events(events, 1) == 66.7
+    assert possession_from_events(events, "Home") == 66.7
+    assert possession_from_events(events, 2) == 33.3
+    assert possession_from_events(events, "Away") == 33.3
 
 
 def test_progressive_pass_uses_goal_distance_rule():
@@ -132,6 +151,8 @@ def test_autotag_stats_use_shared_definitions():
     assert stats["free_kicks"] == 2
     assert stats["free_kicks_30m"] == 1
     assert stats["ppda"] is not None
+    # Home on-ball: 2 passes, throw-in, 2 free kicks, shot. Away: shot, pass.
+    assert stats["possession_pct"] == 75.0
 
 
 def test_video_engine_counts_shared_passes_and_goal_shots():
@@ -151,3 +172,21 @@ def test_video_engine_counts_shared_passes_and_goal_shots():
     assert stats["totals"]["shots"] == 2
     assert stats["totals"]["shots_on_target"] == 2
     assert "shared" in stats["definitions"]["passes"].lower() or "Open-play" in stats["definitions"]["passes"]
+    assert "on-ball" in stats["definitions"]["possession_pct"]
+    assert "teams" not in stats
+
+
+def test_video_engine_possession_uses_shared_on_ball_share():
+    stats = stats_from_video_events(
+        job_id="poss",
+        probe={"filename": "clip.mp4", "duration_sec": 120, "width": 1280, "height": 720, "fps": 25},
+        events=[
+            {"time_sec": 1, "label": "Pass", "team": "home"},
+            {"time_sec": 2, "label": "Drive", "team": "home"},
+            {"time_sec": 3, "label": "Shot", "team": "away"},
+            {"time_sec": 4, "label": "Header", "team": "home"},
+        ],
+    )
+    by_team = {row["team"]: row["possession_pct"] for row in stats["teams"]}
+    assert by_team["home"] == 66.7
+    assert by_team["away"] == 33.3

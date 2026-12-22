@@ -14,14 +14,13 @@ from statman.definitions import (
     event_end_xy,
     event_start_xy,
     free_kick_inside_30m,
-    is_on_ball,
     is_pass,
     is_restart,
     is_shot,
     is_progressive_pass,
     pass_accuracy,
     pass_completed,
-    possession_pct,
+    possession_from_events,
     ppda_from_events,
     save_follows_opponent_shot,
     shot_is_on_target,
@@ -157,16 +156,13 @@ def team_stats(
         if free_kick_inside_30m(sx, sy, pitch=pitch_name):
             fk_30 += 1
 
-    team_on_ball = sum(1 for e in team_rows if is_on_ball(event_code(e)))
-    total_on_ball = sum(1 for e in rows if is_on_ball(event_code(e)))
-
     return {
         "definitions": dict(DEFINITION_TEXT),
         "passes": len(passes),
         "passes_attempted": len(passes),
         "passes_completed": completed,
         "pass_accuracy": pass_accuracy(completed, len(passes)),
-        "possession_pct": possession_pct(team_on_ball, total_on_ball),
+        "possession_pct": possession_from_events(rows, team),
         "progressive_passes": prog_completed,
         "progressive_passes_completed": prog_completed,
         "progressive_passes_attempted": prog_attempted,
