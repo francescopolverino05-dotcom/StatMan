@@ -1,13 +1,14 @@
 """Team and player stats from autotag events.
 
-Counts follow ``statman.definitions``. Confirmed-only filtering stays off by
-default; that switch belongs to a later audit phase.
+Counts follow ``statman.definitions``. Events are cleaned by
+``statman.dedupe`` before any totals are counted.
 """
 
 from __future__ import annotations
 
 from typing import Any, Mapping
 
+from statman.dedupe import clean_events
 from statman.definitions import (
     DEFINITION_TEXT,
     event_code,
@@ -109,7 +110,8 @@ def team_stats(
     include unconfirmed events while reviewing.
     """
     use_confirmed_only = confirmed_only and not review_mode
-    rows = [e for e in events if (not use_confirmed_only) or _confirmed(e)]
+    cleaned, _clean_report = clean_events(list(events))
+    rows = [e for e in cleaned if (not use_confirmed_only) or _confirmed(e)]
     pitch_name = pitch or _pitch_of(rows)
     team_rows = [e for e in rows if _team_of(e) == str(team)]
     opp_rows = [e for e in rows if _team_of(e) and _team_of(e) != str(team)]
