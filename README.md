@@ -23,6 +23,8 @@ Upload any of these together (file names are matched case-insensitively; generic
 * `*_team_stats.csv` / `*_player_stats.csv` duplicates are ignored when `*_team.csv` / `*_players.csv` exist.
 
 API: `GET/POST /api/packages`, `GET/DELETE /api/packages/{id}`, `GET /api/packages/{id}/team.csv | players.csv | shots.csv | package.json | report.html`.
+
+Once Sport XML: `POST /api/export/oncesport` with `events` and `video_path`. Helper: `statman.exporters.oncesport_xml.export_oncesport_xml`. Events are cleaned with `clean_events()` before the XML is written. The video file is referenced, not copied.
 Sample package: `tests/fixtures/monopoli_napoli/`.
 
 ## Run locally
@@ -47,6 +49,7 @@ Railway, Dockerfile builder, branch `phase2-autotag`, healthcheck `/api/health`.
 ## Code map
 
 * `statman/api.py` — FastAPI app, page routes, JSON/CSV endpoints.
+* `statman/exporters/oncesport_xml.py` — Once Sport XML export from cleaned events.
 * `statman/packages.py` — stats-package parse / store / CSV export.
 * `statman/event_import.py`, `statman/compute.py`, `statman/event_metrics.py` — StatsBomb-event → team/player stats (xG, progressive passes, PPDA, ...).
 * `statman/maps.py`, `statman/season.py`, `statman/store.py`, `statman/load.py` — open-data demo, maps, season views.

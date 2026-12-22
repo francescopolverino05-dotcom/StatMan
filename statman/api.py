@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from statman.compute import compute_match_stats
 from statman.event_import import get_import, import_events_auto, list_imports
+from statman.exporters.oncesport_xml import export_oncesport_pair, export_oncesport_xml
 from statman.load import (
     DEFAULT_COMPETITION_ID,
     DEFAULT_GAME_ID,
@@ -120,6 +121,7 @@ def api_root() -> dict[str, Any]:
             "season_players": "/api/seasons/{competition_id}/{season_id}/players",
             "event_import": "/api/imports",
             "event_import_job": "/api/imports/{import_id}",
+            "oncesport_xml": "POST /api/export/oncesport  (Once Sport XML from cleaned events)",
         },
         "default_game_id": DEFAULT_GAME_ID,
         "default_competition_id": DEFAULT_COMPETITION_ID,
@@ -444,6 +446,55 @@ def api_import_get(import_id: str) -> dict[str, Any]:
     if stats is None:
         raise HTTPException(status_code=404, detail=f"Unknown import_id={import_id}")
     return {"import_id": import_id, "stats": stats}
+
+
+@app.post("/api/export/oncesport")
+def api_export_oncesport(payload: dict[str, Any]) -> Any:
+    """Export Once Sport XML from events. Always cleans events before writing."""
+    events = payload.get("events") or []
+    video_path = payload.get("video_path")
+    if not video_path:
+        raise HTTPException(status_code=400, detail="video_path is required")
+    home_team = str(payload.get("home_team") or "Home")
+    away_team = str(payload.get("away_team") or "Away")
+    side = payload.get("side")
+    pitch = payload.get("pitch")
+    title = payload.get("title")
+    match_id = payload.get("match_id")
+    try:
+        if side:
+            xml = export_oncesport_xml(
+                events,
+                video_path=str(video_path),
+                home_team=home_team,
+                away_team=away_team,
+                side=str(side),
+                pitch=pitch,
+                title=title,
+                match_id=match_id,
+            )
+            return Response(
+                xml,
+                media_type="application/xml; charset=utf-8",
+                headers={"Content-Disposition": 'attachment; filename="oncesport.xml"'},
+            )
+        pair = export_oncesport_pair(
+            events,
+            video_path=str(video_path),
+            home_team=home_team,
+            away_team=away_team,
+            pitch=pitch,
+            title=title,
+            match_id=match_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "helper": "export_oncesport_xml",
+        "video_path": str(video_path),
+        "home": pair["home"],
+        "away": pair["away"],
+    }
 
 
 @app.get("/favicon.ico", include_in_schema=False)
