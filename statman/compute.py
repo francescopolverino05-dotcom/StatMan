@@ -7,23 +7,31 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from statman.definitions import (
+    DEFINITION_TEXT,
+    PITCH_LENGTH_M,
+    PITCH_WIDTH_M,
+    PPDA_DEF_MIN_X,
+    PPDA_OPP_PASS_MAX_X,
+    is_progressive_pass,
+    shot_xg,
+)
 from statman.event_metrics import team_event_catalog
 from statman.load import MatchBundle
 
-FIELD_LENGTH = 105.0
-FIELD_WIDTH = 68.0
-# FBref-style progressive pass: ≥10 yards (~9.14 m) toward goal, or into the box.
-PROGRESSIVE_YARDS_M = 10 * 0.9144
+FIELD_LENGTH = PITCH_LENGTH_M
+FIELD_WIDTH = PITCH_WIDTH_M
+# Progressive passes use the shared goal-distance rule in statman.definitions.
 PENALTY_BOX_X = FIELD_LENGTH - 16.5
-# PPDA zone: opponent passes in their own 60% of the pitch.
-PPDA_OWN_ZONE_X = 0.6 * FIELD_LENGTH
+# PPDA zone: opponent open-play passes in their own 60% of the pitch.
+PPDA_OWN_ZONE_X = PPDA_OPP_PASS_MAX_X * FIELD_LENGTH
 
 # Bump when locked catalog definitions or counting rules change.
-CATALOG_VERSION = "statsbomb-sheet-v1"
+CATALOG_VERSION = "statsbomb-sheet-v2"
 
 CATALOG_DEFINITIONS: dict[str, str] = {
     "goals": "Shot events with outcome Goal (StatsBomb).",
-    "possession_pct": "Share of StatsBomb possession-chain duration by team (full match).",
+    "possession_pct": DEFINITION_TEXT["possession_pct"],
     "fouls_committed": "StatsBomb Foul Committed events.",
     "fouls_won": "StatsBomb Foul Won events.",
     "yellow_cards": "Yellow cards on Foul Committed or Bad Behaviour.",
@@ -33,9 +41,10 @@ CATALOG_DEFINITIONS: dict[str, str] = {
     "free_kicks": "Pass type Free Kick (excludes goal kicks).",
     "goal_kicks": "Pass type Goal Kick.",
     "throw_ins": "Pass type Throw-in.",
-    "xg": "Sum of StatsBomb shot.statsbomb_xg on shot events.",
+    "xg": DEFINITION_TEXT["xg"],
     "shots": "StatsBomb Shot events (full match).",
-    "shots_on_target": "Shot outcomes Goal, Saved, Saved to Post.",
+    "shots_on_target": DEFINITION_TEXT["shots_on_target"]
+    + " StatsBomb outcomes Goal, Saved, and Saved to Post count as on target.",
     "shot_accuracy": "Shots on target / shots × 100.",
     "blocked_shots": "Shot outcome Blocked.",
     "missed_shots": "Shot outcomes Off T, Wayward, Post.",
@@ -50,14 +59,9 @@ CATALOG_DEFINITIONS: dict[str, str] = {
     "into_box": (
         "Completed / attempted passes that end inside the StatsBomb penalty box."
     ),
-    "passes": (
-        "Open-play Pass events (excludes throw-in, corner, free kick, goal kick, kick-off)."
-    ),
-    "pass_accuracy": "Open-play passes completed / attempted × 100 (full match).",
-    "progressive_passes": (
-        "Open-play passes advancing ≥10 yards toward goal or into the box, "
-        "excluding starts in own 40% (StatsBomb coords). Completed / attempted."
-    ),
+    "passes": DEFINITION_TEXT["passes"],
+    "pass_accuracy": DEFINITION_TEXT["pass_accuracy"],
+    "progressive_passes": DEFINITION_TEXT["progressive_passes"] + " Completed / attempted.",
     "crosses": "Pass.cross=true. Completed / total.",
     "long_balls": "High Pass height or length ≥30 yards. Completed / total.",
     "through_balls": (
@@ -78,7 +82,10 @@ CATALOG_DEFINITIONS: dict[str, str] = {
     ),
     "shots_on_target_faced": "Saves + goals conceded (on-target shots the keeper faced).",
     "goals_conceded": "Goal Keeper events with type Goal Conceded / Penalty Conceded.",
-    "saves": "Goal Keeper events with type Shot Saved / Penalty Saved / Saved To Post.",
+    "saves": (
+        DEFINITION_TEXT["saves"]
+        + " StatsBomb Shot Saved, Penalty Saved, and Saved To Post are saves of opponent shots."
+    ),
     "save_pct": "Saves / shots on target faced × 100.",
     "gk_passes": (
         "All Pass events by players who logged Goal Keeper actions "
@@ -88,11 +95,7 @@ CATALOG_DEFINITIONS: dict[str, str] = {
     "aerial_duels": (
         "Aerial Lost duels plus aerial_won flags on pass/shot/clearance. Won / total."
     ),
-    "ppda": (
-        "Opponent SPADL passes with start_x < 60% of pitch length, divided by this team's "
-        "tackles + interceptions + fouls in the same physical zone "
-        "(start_x > 40% in this team's SPADL frame). Full match. Lower = more intense press."
-    ),
+    "ppda": DEFINITION_TEXT["ppda"],
 }
 
 
@@ -161,7 +164,7 @@ def _team_stats(
     catalog = team_event_catalog(team_events)
     xg = _sum_xg(team_events)
     possession_pct = _possession_pct(all_events, team_id)
-    ppda = _ppda(team_actions, opp_actions)
+    ppda = _ppda(team_actions, opp_actions, team_events=team_events)
 
     # Prefer event-stream shot/goal counts; fall back to SPADL if events lack shots.
     goals = catalog["goals_raw"]
@@ -455,6 +458,10 @@ def _player_stats(
 _PASS_TYPES = {
     "pass",
     "cross",
+}
+_SHOT_TYPES = {"shot", "shot_penalty", "shot_freekick"}
+_DEF_TYPES = {"tackle", "interception", "foul"}
+_RESTART_PASS_TYPES = {
     "throw_in",
     "freekick_crossed",
     "freekick_short",
@@ -462,8 +469,6 @@ _PASS_TYPES = {
     "corner_short",
     "goalkick",
 }
-_SHOT_TYPES = {"shot", "shot_penalty", "shot_freekick"}
-_DEF_TYPES = {"tackle", "interception", "foul"}
 
 
 def _progressive_passes(passes: pd.DataFrame) -> pd.DataFrame:
@@ -472,30 +477,70 @@ def _progressive_passes(passes: pd.DataFrame) -> pd.DataFrame:
     ok = passes[passes["result_name"] == "success"].copy()
     if ok.empty:
         return ok
-    advance = ok["end_x"] - ok["start_x"]
-    into_box = ok["end_x"] >= PENALTY_BOX_X
-    # Exclude passes originating in the defending 40% (FBref-style).
-    not_from_own_40 = ok["start_x"] >= 0.4 * FIELD_LENGTH
-    mask = ((advance >= PROGRESSIVE_YARDS_M) | into_box) & not_from_own_40
-    return ok[mask]
+    keep = []
+    for idx, row in ok.iterrows():
+        code = str(row.get("type_name") or "pass")
+        start_y = row["start_y"] if "start_y" in ok.columns and pd.notna(row.get("start_y")) else FIELD_WIDTH / 2.0
+        end_y = row["end_y"] if "end_y" in ok.columns and pd.notna(row.get("end_y")) else FIELD_WIDTH / 2.0
+        if is_progressive_pass(
+            row.get("start_x"),
+            start_y,
+            row.get("end_x"),
+            end_y,
+            code=code,
+            pitch="metres",
+        ):
+            keep.append(idx)
+    return ok.loc[keep]
 
 
-def _ppda(team_actions: pd.DataFrame, opp_actions: pd.DataFrame) -> float | None:
+def _won_duel_count(events: pd.DataFrame | None) -> int:
+    if events is None or events.empty or "type_name" not in events.columns:
+        return 0
+    n = 0
+    for _, row in events.iterrows():
+        if row.get("type_name") not in {"Duel", "50/50"}:
+            continue
+        extra = row.get("extra") if isinstance(row.get("extra"), dict) else {}
+        block = extra.get("duel") if row.get("type_name") == "Duel" else extra.get("50_50")
+        if not isinstance(block, dict):
+            continue
+        outcome = block.get("outcome")
+        name = str(outcome.get("name") if isinstance(outcome, dict) else outcome or "").lower()
+        if not any(token in name for token in ("won", "success")):
+            continue
+        loc = row.get("location")
+        if not isinstance(loc, (list, tuple)) or not loc:
+            continue
+        # StatsBomb x is 0–120; PPDA defensive zone starts at 40% of the pitch.
+        if float(loc[0]) / 120.0 >= PPDA_DEF_MIN_X:
+            n += 1
+    return n
+
+
+def _ppda(
+    team_actions: pd.DataFrame,
+    opp_actions: pd.DataFrame,
+    *,
+    team_events: pd.DataFrame | None = None,
+) -> float | None:
     """PPDA for `team_actions`' team. See definitions in compute_match_stats output."""
     if team_actions.empty or opp_actions.empty:
         return None
     opp_passes = opp_actions[
         opp_actions["type_name"].isin(_PASS_TYPES) & (opp_actions["start_x"] < PPDA_OWN_ZONE_X)
     ]
-    # Same physical zone in this team's LTR frame: opponent own-60% ↔ x > 40%.
+    # Same physical zone in this team's LTR frame: opponent own-60% ↔ x ≥ 40%.
     team_defs = team_actions[
         team_actions["type_name"].isin(_DEF_TYPES)
-        & (team_actions["start_x"] > (FIELD_LENGTH - PPDA_OWN_ZONE_X))
+        & (team_actions["start_x"] >= (PPDA_DEF_MIN_X * FIELD_LENGTH))
     ]
-    n_def = int(len(team_defs))
+    n_def = int(len(team_defs)) + _won_duel_count(team_events)
     if n_def == 0:
         return None
-    return round(float(len(opp_passes)) / n_def, 3)
+    from statman.definitions import ppda as shared_ppda
+
+    return shared_ppda(int(len(opp_passes)), n_def, digits=3)
 
 
 def _possession_pct(events: pd.DataFrame, team_id: int) -> float | None:
@@ -546,26 +591,38 @@ def _event_seconds(row: pd.Series) -> float:
 
 
 def _sum_xg(events: pd.DataFrame) -> float:
-    """Sum StatsBomb xG from flattened columns or nested ``extra.shot.statsbomb_xg``."""
+    """Sum shot xG. A missing value uses the shared geometric fallback, never 0.0."""
     if events is None or events.empty:
         return 0.0
 
-    for candidate in ("shot_statsbomb_xg", "statsbomb_xg"):
-        if candidate in events.columns:
-            vals = pd.to_numeric(events[candidate], errors="coerce").fillna(0.0)
-            total = float(vals.sum())
-            if total > 0:
-                return round(total, 3)
-
-    total = 0.0
     shot_rows = events[events["type_name"] == "Shot"] if "type_name" in events.columns else events
+    total = 0.0
     for _, row in shot_rows.iterrows():
-        extra = row.get("extra")
-        if not isinstance(extra, dict):
-            continue
-        shot = extra.get("shot")
-        if isinstance(shot, dict) and shot.get("statsbomb_xg") is not None:
-            total += float(shot["statsbomb_xg"])
+        extra = row.get("extra") if isinstance(row.get("extra"), dict) else {}
+        shot = extra.get("shot") if isinstance(extra.get("shot"), dict) else {}
+        provided = None
+        for candidate in ("shot_statsbomb_xg", "statsbomb_xg"):
+            if candidate in row and pd.notna(row.get(candidate)):
+                provided = row.get(candidate)
+                break
+        if provided is None and shot.get("statsbomb_xg") is not None:
+            provided = shot.get("statsbomb_xg")
+        loc = row.get("location")
+        x = y = None
+        if isinstance(loc, (list, tuple)) and len(loc) >= 2:
+            x, y = float(loc[0]), float(loc[1])
+        body = shot.get("body_part")
+        body_name = str(body.get("name") if isinstance(body, dict) else body or "").lower()
+        shot_type = shot.get("type")
+        type_name = str(shot_type.get("name") if isinstance(shot_type, dict) else shot_type or "").lower()
+        total += shot_xg(
+            provided,
+            x=x,
+            y=y,
+            pitch="statsbomb",
+            penalty="penalty" in type_name,
+            header="head" in body_name,
+        )
     return round(total, 3)
 
 

@@ -13,26 +13,63 @@ from statman.compute import (
     _sum_xg,
     _aerials,
 )
+from statman.definitions import is_progressive_pass
 
 
 def test_progressive_pass_by_advance():
     passes = pd.DataFrame(
         [
-            {"start_x": 50.0, "end_x": 60.0, "result_name": "success"},  # ~10 m
-            {"start_x": 50.0, "end_x": 55.0, "result_name": "success"},  # too short
-            {"start_x": 20.0, "end_x": 40.0, "result_name": "success"},  # from own 40%
-            {"start_x": 70.0, "end_x": 95.0, "result_name": "fail"},  # incomplete
+            {
+                "start_x": 70.0,
+                "start_y": 34.0,
+                "end_x": 90.0,
+                "end_y": 34.0,
+                "result_name": "success",
+                "type_name": "pass",
+            },
+            {
+                "start_x": 70.0,
+                "start_y": 34.0,
+                "end_x": 78.0,
+                "end_y": 34.0,
+                "result_name": "success",
+                "type_name": "pass",
+            },
+            {
+                "start_x": 70.0,
+                "start_y": 34.0,
+                "end_x": 95.0,
+                "end_y": 34.0,
+                "result_name": "success",
+                "type_name": "throw_in",
+            },
+            {
+                "start_x": 70.0,
+                "start_y": 34.0,
+                "end_x": 95.0,
+                "end_y": 34.0,
+                "result_name": "fail",
+                "type_name": "pass",
+            },
         ]
     )
     out = _progressive_passes(passes)
     assert len(out) == 1
-    assert float(out.iloc[0]["end_x"]) == 60.0
+    assert float(out.iloc[0]["end_x"]) == 90.0
+    assert is_progressive_pass(70.0, 34.0, 90.0, 34.0, pitch="metres")
 
 
 def test_progressive_pass_into_box():
     passes = pd.DataFrame(
         [
-            {"start_x": 80.0, "end_x": 90.0, "result_name": "success"},  # into box, short advance
+            {
+                "start_x": 80.0,
+                "start_y": 34.0,
+                "end_x": 95.0,
+                "end_y": 34.0,
+                "result_name": "success",
+                "type_name": "pass",
+            },
         ]
     )
     assert len(_progressive_passes(passes)) == 1
@@ -52,9 +89,11 @@ def test_ppda():
             {"type_name": "pass", "start_x": 40.0},
             {"type_name": "pass", "start_x": 90.0},  # advanced — ignored
             {"type_name": "cross", "start_x": PPDA_OWN_ZONE_X - 1},
+            {"type_name": "throw_in", "start_x": 20.0},  # restart — ignored
+            {"type_name": "freekick_short", "start_x": 30.0},
         ]
     )
-    # 3 opponent passes in own 60% / 2 defensive actions
+    # 3 opponent open-play passes in own 60% / 2 defensive actions
     assert _ppda(team, opp) == 1.5
 
 
@@ -73,6 +112,17 @@ def test_xg_from_extra():
         ]
     )
     assert _sum_xg(events) == 0.35
+
+
+def test_missing_xg_uses_fallback_not_zero():
+    events = pd.DataFrame(
+        [
+            {"type_name": "Shot", "location": [110, 40], "extra": {"shot": {}}},
+        ]
+    )
+    value = _sum_xg(events)
+    assert value > 0.0
+    assert value != 0.0
 
 
 def test_aerials_lost_and_won():

@@ -53,4 +53,10 @@ Railway, Dockerfile builder, branch `phase2-autotag`, healthcheck `/api/health`.
 * `statman/persistence/` — file/Postgres document store.
 * `web/` — static UI (`index.html` + `viewer.js`, `import.*`, `demo.html` + `app.js`, `season*.html`).
 
-The earlier video tagging / auto-tagger / match-pack code was removed from `HEAD`; it remains in git history.
+The earlier video tagging / auto-tagger / match-pack code was removed from the deployed `phase2-autotag` tip; this branch keeps the shared stat definitions and the engines those definitions cover.
+
+Definitions ship on every `/api/matches/{id}/stats` response (`catalog_version`, currently `statsbomb-sheet-v2`). Shared counting rules live in `statman/definitions.py`. Through-balls stay `0` when the feed omits `through_ball` (common on open data). Belgium–England (`8657`) is pinned as a regression fixture under `tests/fixtures/`.
+
+**Import:** StatsBomb JSON is the recommended provider path. Opta F24 is accepted but only partially fills the catalog.
+
+Data is from [StatsBomb open data](https://github.com/statsbomb/open-data) for the event path. Attribute StatsBomb if you publish analysis based on it, and read their licence before putting numbers on a public product site.
