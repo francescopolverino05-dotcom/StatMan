@@ -264,9 +264,11 @@ def encode_for_model(
 ) -> bytes:
     """Return clip bytes for a video-capable model.
 
-    Defaults keep the original file: no resolution downscale, no fps drop, no
-    time-stretch. A sub-window is cut with stream copy. Re-encoding happens
-    only when a caller explicitly asks for a height, bitrate, fps, or stretch.
+    With no height/bitrate/fps/stretch, the original file is returned: no
+    resolution downscale. A sub-window is cut with stream copy. Re-encoding
+    happens when a caller asks for a height, bitrate, fps, or stretch. Height
+    is never defaulted to 480p. Full-resolution fps sampling uses a higher
+    bitrate so kit colours stay readable.
     """
 
     clip_path = Path(clip_path)
@@ -302,7 +304,12 @@ def encode_for_model(
                 cmd += ["-vf", ",".join(filters)]
             if stretch and sample_fps is not None:
                 cmd += ["-r", "1", "-g", "5"]
-            encode_bitrate = bitrate or "150k"
+            if bitrate:
+                encode_bitrate = bitrate
+            elif height is None:
+                encode_bitrate = "2500k"
+            else:
+                encode_bitrate = "150k"
             cmd += [
                 "-c:v", "libx264", "-preset", "veryfast", "-b:v", encode_bitrate, "-maxrate", encode_bitrate,
                 "-bufsize", encode_bitrate, "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out),
